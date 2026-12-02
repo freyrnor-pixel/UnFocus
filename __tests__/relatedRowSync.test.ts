@@ -26,11 +26,9 @@
 import { useTagStore } from '@/store/useTagStore';
 import { useTaskStore, type Task } from '@/store/useTaskStore';
 import { usePeopleStore, type Person } from '@/store/usePeopleStore';
-import { incomingWins } from '@/lib/liveSync';
 
 const mockTouchRow = jest.fn();
 const mockSoftDelete = jest.fn();
-const mockBroadcastRow = jest.fn();
 /** Rows the tag store's "which tasks mention this tag" SELECT should return. */
 const mockTaggedRows: { rows: { id: string; tag_ids: string }[] } = { rows: [] };
 
@@ -50,13 +48,6 @@ jest.mock('@/lib/liveSync', () => ({
   touchRow: (...a: unknown[]) => mockTouchRow(...a),
   softDelete: (...a: unknown[]) => mockSoftDelete(...a),
 }));
-jest.mock('@/lib/syncService', () => ({
-  __esModule: true,
-  broadcastRow: (...a: unknown[]) => mockBroadcastRow(...a),
-  startSync: jest.fn(),
-  stopSync: jest.fn(),
-  isSyncAvailable: jest.fn(() => false),
-}));
 
 function task(overrides: Partial<Task>): Task {
   return {
@@ -69,16 +60,14 @@ function task(overrides: Partial<Task>): Task {
   } as Task;
 }
 
-/** Ids stamped / broadcast for the `tasks` table since the last reset. */
+/** Ids stamped for the `tasks` table since the last reset. */
 const announced = () => ({
   stamped: mockTouchRow.mock.calls.filter((c) => c[0] === 'tasks').map((c) => c[1]).sort(),
-  broadcast: mockBroadcastRow.mock.calls.filter((c) => c[0] === 'tasks').map((c) => c[1]).sort(),
 });
 
 beforeEach(() => {
   mockTouchRow.mockClear();
   mockSoftDelete.mockClear();
-  mockBroadcastRow.mockClear();
   mockTaggedRows.rows = [];
   useTaskStore.setState({ tasks: [], deletedTasks: [] });
   usePeopleStore.setState({ people: [] });
@@ -86,7 +75,7 @@ beforeEach(() => {
 });
 
 describe('useTagStore.remove announces the tasks it rewrites', () => {
-  it('stamps AND broadcasts every task the tag was on', () => {
+  it('stamps every task the tag was on', () => {
     mockTaggedRows.rows = [{ id: 'a', tag_ids: 'g1,g2' }, { id: 'b', tag_ids: 'g1' }];
     useTagStore.setState({ tags: [{ id: 'g1', name: 'Home', createdAt: '', sortOrder: 0 }] });
     useTaskStore.setState({
@@ -96,12 +85,12 @@ describe('useTagStore.remove announces the tasks it rewrites', () => {
 
     useTagStore.getState().remove('g1');
 
-    expect(announced()).toEqual({ stamped: ['a', 'b'], broadcast: ['a', 'b'] });
+    expect(announced()).toEqual({ stamped: ['a', 'b'] });
   });
 });
 
 describe('useTaskStore.remove announces the follower it orphans', () => {
-  it('stamps AND broadcasts the task that followed the deleted one', () => {
+  it('stamps the task that followed the deleted one', () => {
     useTaskStore.setState({
       tasks: [task({ id: 'pred' }), task({ id: 'follower', followsTaskId: 'pred' }), task({ id: 'other' })],
       deletedTasks: [],
@@ -109,10 +98,8 @@ describe('useTaskStore.remove announces the follower it orphans', () => {
 
     useTaskStore.getState().remove('pred');
 
-    const { stamped, broadcast } = announced();
+    const { stamped } = announced();
     expect(stamped).toEqual(['follower']);
-    // The deleted row itself is broadcast too (its tombstone) — the follower is the addition.
-    expect(broadcast).toEqual(['follower', 'pred']);
   });
 
   it('announces nothing extra when the deleted task had no follower', () => {
@@ -125,7 +112,7 @@ describe('useTaskStore.remove announces the follower it orphans', () => {
 });
 
 describe('usePeopleStore.remove announces the tasks it hands back', () => {
-  it('stamps AND broadcasts every task that was assigned to them', () => {
+  it('stamps every task that was assigned to them', () => {
     usePeopleStore.setState({
       people: [{ id: 'p1', name: 'Sam', isSelf: false } as Person],
     });
@@ -136,16 +123,6 @@ describe('usePeopleStore.remove announces the tasks it hands back', () => {
 
     usePeopleStore.getState().remove('p1');
 
-    expect(announced()).toEqual({ stamped: ['a', 'b'], broadcast: ['a', 'b'] });
-  });
-});
-
-describe('why the stamp is the half that matters', () => {
-  it('an unstamped broadcast loses LWW against the peer’s identical copy', () => {
-    const local = { updatedAt: '2026-08-23T10:00:00.000Z', originDeviceId: 'A' };
-    // What a bare broadcastRow() would have shipped: the row as it stands, stamp untouched.
-    expect(incomingWins(local, { updatedAt: local.updatedAt, originDeviceId: 'A' })).toBe(false);
-    // What syncRows() ships: a fresh stamp, which wins.
-    expect(incomingWins(local, { updatedAt: '2026-08-23T10:00:01.000Z', originDeviceId: 'A' })).toBe(true);
+    expect(announced()).toEqual({ stamped: ['a', 'b'] });
   });
 });

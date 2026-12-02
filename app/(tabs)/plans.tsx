@@ -1,18 +1,13 @@
 /**
- * plans.tsx — the To-do tab ("Gjøremål"), one of the app's 3 sites.
+ * plans.tsx — the To-do tab ("Gjøremål"), one of the 5 pager tabs.
  *
- * A thin wrapper (2026-08-20, "full-screen card expansion" pass): the tab took over Health's
- * bottom-nav slot and dropped its Today/This week/All tasks `TabSlider` in favour of four
- * always-stacked cards, each independently expandable to fill the screen. All of that content —
- * state, hooks, the four cards — lives in components/TodoSurface.tsx now; this file is the
- * ScreenScaffold shell around it, the same shape app/(tabs)/index.tsx and app/(tabs)/shopping.tsx
- * already are. `app/plans.tsx` (a pushed sub-screen, tier='sub', onBack) is what this file used
- * to be — see TodoSurface's own header for the full history and reasoning.
+ * A thin ScreenScaffold shell around components/TodoSurface.tsx, which holds all of the content
+ * (Today, Planner, Whenever). Same shape as the other tabs around their surfaces.
  *
  * Connections:
  *   Imports → components/ScreenScaffold, components/TodoSurface, components/ConfirmationBanner,
- *             lib/cardLayout.ts, lib/i18n, lib/useAppTheme, store/useSettingsStore
- *   Used by → Expo Router route "/plans" — one of 3 co-mounted pager tabs under
+ *             lib/cardLayout.ts, lib/i18n, lib/useAppTheme, store/useTaskStore
+ *   Used by → Expo Router route "/plans" — one of 5 co-mounted pager tabs under
  *             app/(tabs)/_layout.tsx; reached from "I dag" via components/PlanTaskCard.tsx's
  *             header link (which now switches the pager tab rather than pushing)
  *   Data    → none directly — all of it lives in TodoSurface
@@ -25,9 +20,6 @@
  *     message)`; this screen holds the ids/message and does the actual undo
  *     (`setTasksDated(ids, true)`), the same controlled-toast split app/food.tsx and
  *     app/catalogue.tsx already use for FoodTab/CatalogueTab's `onNotify`.
- *   - **The layout picker is opened from ScreenScaffold's header** (`onLayoutPress`), which is
- *     why its state lives here too, not in TodoSurface — TodoSurface calls `useSurfaceLayout
- *     ('plans')` independently and needs nothing passed down for it to work.
  */
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -37,16 +29,11 @@ import ConfirmationBanner from '@/components/ConfirmationBanner';
 import ManageCardsSheet from '@/components/ManageCardsSheet';
 import TourTarget from '@/components/TourTarget';
 import { useT } from '@/lib/i18n';
-import { useRouter } from 'expo-router';
-import { useSettingsStore } from '@/store/useSettingsStore';
-import { SHARING_VISIBLE } from '@/lib/sharingVisibility';
 import { useTaskStore } from '@/store/useTaskStore';
 import { Spacing } from '@/constants/theme';
 
 export default function TasksScreen() {
-  const router = useRouter();
   const t = useT();
-  const featureSharing = useSettingsStore((s) => s.featureSharing) && SHARING_VISIBLE;
   const setTasksDated = useTaskStore((s) => s.setTasksDated);
   const [manageCardsOpen, setManageCardsOpen] = useState(false);
 
@@ -73,8 +60,6 @@ export default function TasksScreen() {
         bottomNav={false}
         pagerFloatingNav
         ownBackground={false}
-        onSharePress={featureSharing ? () => router.push('/share-modal?kind=t') : undefined}
-       
         onManageCardsPress={() => setManageCardsOpen(true)}
       >
         <View style={styles.content}>

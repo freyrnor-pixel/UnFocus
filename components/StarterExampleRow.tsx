@@ -74,7 +74,7 @@
  *     `children`, already cover the same item, so a second "+" here would just be a
  *     redundant second way to do the same thing). When provided, the caller owns the
  *     actual store write AND its own haptic (`success()`) — this component only calls
- *     it, matching the house pattern (see app/habits.tsx's createHabit).
+ *     it, matching the house pattern (see app/(tabs)/habits.tsx's createHabit).
  *   - `meta`/`metaVariant` reuse components/Badge — keep meta text short (a count,
  *     a signed number, a recurrence word) so it reads as a pill, not a second sentence.
  *   - **The "Example" chip is GONE (2026-08-13) — don't reintroduce it.** History, because it

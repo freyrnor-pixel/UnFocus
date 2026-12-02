@@ -35,7 +35,7 @@
  *   Imports → —
  *   Used by → constants/colors.ts (relLuminance only — see its doc comment; this file is the
  *             single home of the WCAG maths both modules need), components/Surface.tsx, components/Button.tsx,
- *             components/AddFAB.tsx, components/PhotoFrame.tsx, app/_layout.tsx, app/budget.tsx, app/habit-form.tsx, app/(tabs)/health.tsx, app/(tabs)/index.tsx, app/onboarding/privacy.tsx, app/(tabs)/plans.tsx, app/scan.tsx, app/settings.tsx, app/share-modal.tsx, app/shared.tsx, app/(tabs)/shopping.tsx, components/TaskCard.tsx, components/DatePickerCalendar.tsx, components/Card.tsx, components/CardHintLine.tsx, components/ShoppingRow.tsx, lib/useAppTheme.ts
+ *             components/AddFAB.tsx, components/PhotoFrame.tsx, app/_layout.tsx, app/budget.tsx, app/habit-form.tsx, app/(tabs)/health.tsx, app/(tabs)/index.tsx, app/onboarding/privacy.tsx, app/(tabs)/plans.tsx, app/scan.tsx, app/settings.tsx, app/(tabs)/shopping.tsx, components/TaskCard.tsx, components/DatePickerCalendar.tsx, components/Card.tsx, components/CardHintLine.tsx, components/ShoppingRow.tsx, lib/useAppTheme.ts
  *   Data    → none (pure constants)
  *
  * Edit notes:

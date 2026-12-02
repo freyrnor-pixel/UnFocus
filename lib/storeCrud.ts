@@ -26,8 +26,7 @@
  *   Imports → lib/db (the DELETE), lib/dataAccess (updateRow, rowValues, FieldMap)
  *   Used by → store/useHabitStore.ts, store/useHealthStore.ts, store/useMealStore.ts,
  *             store/useMedicineStore.ts, store/useMomentsStore.ts,
- *             store/useMonthlyListStore.ts, store/useNotesStore.ts, store/usePeopleStore.ts,
- *             store/useSharedStore.ts, store/useShoppingListStore.ts,
+ *             store/useMonthlyListStore.ts, store/useNotesStore.ts, store/usePeopleStore.ts, store/useShoppingListStore.ts,
  *             store/useShoppingStore.ts, store/useTaskStore.ts,
  *             store/useAutomationStore.ts
  *   Data    → runs UPDATE/DELETE against the named table on the shared `unfocus.db` handle

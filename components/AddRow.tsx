@@ -117,7 +117,7 @@
  *     this component hands the enclosing ScreenScaffold its OWN View node via
  *     ScrollIntoViewContext, which measures the row and lifts just it above the keyboard.
  *   - **⚠️ An empty row collapses on blur, and its OWN controls can cause that blur
- *     (2026-08-18) — see `internalPressRef`.** `app/plans.tsx`'s Whenever repeat cell opens a
+ *     (2026-08-18) — see `internalPressRef`.** `app/(tabs)/plans.tsx`'s Whenever repeat cell opens a
  *     `showAppModal` picker (a React Native `<Modal>` takes window focus) and
  *     `components/FoodTab.tsx`'s `extras` are sibling TextInputs; either one blurred the name
  *     field, and on an untitled line the whole composer folded back to the "+" bar under the
@@ -163,7 +163,7 @@ type Props = {
    * unbordered input read as floating over a rule) and the rest re-stated a card boundary the
    * 2026-08-05 reset had already given to borders. This one sits ABOVE a composer that draws
    * its own border, and it is already opt-IN in practice: of ten call sites, six pass
-   * `false`, and the two that keep it pass a CONDITION — `app/plans.tsx`'s `!wrapped`
+   * `false`, and the two that keep it pass a CONDITION — `app/(tabs)/plans.tsx`'s `!wrapped`
    * and `MedicineSurface`'s `medicines.length > 0` — i.e. it is drawn exactly when there is
    * a list above for the composer to be appended to, and suppressed when there isn't. That is
    * a working separator, not decoration, and neither of those two containers carries a `gap`
@@ -310,7 +310,7 @@ export default function AddRow({
    * `onBlur` collapses an EMPTY row back to the "+" bar, deliberately, so a stray tap doesn't
    * strand an open blank input. But pressing a control that belongs to this row is not a tap
    * elsewhere: it is part of writing the line. Two of this component's own slots steal the
-   * field's focus and so hit that branch — `app/plans.tsx`'s Whenever repeat cell opens a
+   * field's focus and so hit that branch — `app/(tabs)/plans.tsx`'s Whenever repeat cell opens a
    * picker through `showAppModal`, i.e. a React Native `<Modal>`, which takes window focus;
    * and `components/FoodTab.tsx`'s `extras` are sibling TextInputs, so focusing one blurs the
    * name. In both cases the whole composer folded away under the finger that was using it, and

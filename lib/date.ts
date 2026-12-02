@@ -9,9 +9,7 @@
  * Connections:
  *   Imports → —
  *   Used by → app/(tabs)/shopping.tsx + lib/budget.ts (monthlyBoundaryOnOrBefore /
- *             monthlyResetDayIn — the clamped payday boundary),
- *             components/SharedRequestsSection.tsx, app/(tabs)/shopping.tsx, app/budget.tsx,
- *             app/shared.tsx, store/useShoppingListStore.ts
+ *             monthlyResetDayIn — the clamped payday boundary), app/(tabs)/shopping.tsx, app/budget.tsx, store/useShoppingListStore.ts
  *             (formatDisplayDate — Norwegian date display, code-only, no ledger number;
  *             see Decision 028's numbering note — renders stored ISO keys as DD.MM.YYYY in NO),
  *             lib/taskReset.ts (addDays — "Not today" is today + 1, and the weekly-parity

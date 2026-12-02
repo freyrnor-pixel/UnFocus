@@ -18,7 +18,7 @@
  *             expo-asset (Asset.loadAsync warms the bundled-image cache at boot),
  *             expo-splash-screen (held until the app is fully painted, then hidden),
  *             expo-system-ui + expo-navigation-bar (theme the Android system chrome),
- *             lib/backup (saveAutoBackup), lib/db, lib/syncService, lib/i18n (getTranslations),
+ *             lib/backup (saveAutoBackup), lib/db, lib/i18n (getTranslations),
  *             lib/notifications (syncNotificationCategories/onNotificationAction/cancelReNudge,
  *             plus onMedicineAction/cancelTrayReNudge for the medicine tray reminders),
  *             lib/taskNotifications (snoozeTaskReminder),
@@ -29,8 +29,8 @@
  *             + persistent overview notification), lib/useAppTheme,
  *             store/useSettingsStore, store/useAutomationStore, store/useCatalogStore,
  *             store/useEnergyStore, store/useFeedbackStore, store/useGoalStore, store/useHabitStore, store/useHealthStore,
- *             store/useMealStore, store/useMedicineStore, store/useMonthlyListStore, store/useNotesStore, store/usePeersStore, store/useReceiptStore,
- *             store/useSharedStore, store/useShoppingListStore, store/useShoppingStore,
+ *             store/useMealStore, store/useMedicineStore, store/useMonthlyListStore, store/useNotesStore, store/useReceiptStore,
+ *             store/useShoppingListStore, store/useShoppingStore,
  *             store/useTagStore, store/useTaskStore, components/AppModal
  *   Used by → router layout — defines the Stack
  *
@@ -125,17 +125,13 @@
  *   - Onboarding guard: once settings.loaded is true and setupComplete is false, and we
  *     aren't already under /onboarding, redirect to /onboarding/basics. segments are
  *     read inside the effect as a guard, intentionally kept out of its deps.
- *   - LAN live-sync (Decision 038 app integration): a dedicated effect starts/stops
- *     lib/syncService's transport as settings.lanSyncEnabled flips, once settings have
- *     hydrated a deviceId. See app/pair-device.tsx for the pairing UI and
- *     app/settings.tsx's Data group for the on/off toggle.
  *   - The 5 main sites (Home/Shopping/Plans/Health/Habits, was .../Scan before the
  *     2026-07-23 E1/E2 nav swap) are no longer separate Stack.Screen entries — they're
  *     one <Stack.Screen name="(tabs)" /> covering app/(tabs)/_layout.tsx's material-top-tabs
  *     pager (see that file + lib/siteNav.ts).
- *     Everything else (onboarding, inventory-edit, scan, food, catalogue, budget, shared,
+ *     Everything else (onboarding, inventory-edit, scan, food, catalogue, budget,
  *     health-detail, health-form, health-log, automations, notes, the 3 remaining modals
- *     — capture/habit-form/share-modal; task-form was the 4th until it was retired,
+ *     — capture/habit-form; task-form was the 4th until it was retired,
  *     2026-07-23, UX audit B1 — see components/TaskCard.tsx) still pushes on top of it
  *     exactly as before — the pager only replaced how the 5 main sites relate to each
  *     other. Scan moved from being one of those 5 to one of this
@@ -193,7 +189,6 @@ import { isTrayId } from '@/lib/medicineSchedule';
 import { snoozeTaskReminder } from '@/lib/taskNotifications';
 import { saveAutoBackup } from '@/lib/backup';
 import { syncWidgetsAndOverview } from '@/lib/widgets/sync';
-import { onRemoteRowApplied, startSync, stopSync } from '@/lib/syncService';
 import { syncReminders } from '@/lib/reminders';
 import { useAppTheme, useIsDark } from '@/lib/useAppTheme';
 import { useSettingsStore } from '@/store/useSettingsStore';
@@ -208,11 +203,9 @@ import { useMedicineStore } from '@/store/useMedicineStore';
 import { useMealStore } from '@/store/useMealStore';
 import { useNotesStore } from '@/store/useNotesStore';
 import { useMomentsStore } from '@/store/useMomentsStore';
-import { usePeersStore } from '@/store/usePeersStore';
 import { usePeopleStore } from '@/store/usePeopleStore';
 import { useTagStore } from '@/store/useTagStore';
 import { useReceiptStore } from '@/store/useReceiptStore';
-import { useSharedStore } from '@/store/useSharedStore';
 import { useShoppingListStore } from '@/store/useShoppingListStore';
 import { useMonthlyListStore } from '@/store/useMonthlyListStore';
 import { useShoppingStore } from '@/store/useShoppingStore';
@@ -320,9 +313,6 @@ export default function RootLayout() {
   const loaded = useSettingsStore((s) => s.loaded);
   const setupComplete = useSettingsStore((s) => s.setupComplete);
   const firstRunComplete = useSettingsStore((s) => s.firstRunComplete);
-  const lanSyncEnabled = useSettingsStore((s) => s.lanSyncEnabled);
-  const deviceId = useSettingsStore((s) => s.deviceId);
-  const userName = useSettingsStore((s) => s.userName);
   const autoBackupEnabled = useSettingsStore((s) => s.autoBackupEnabled);
   const autoBackupRef = useRef(autoBackupEnabled);
   autoBackupRef.current = autoBackupEnabled;
@@ -384,7 +374,6 @@ export default function RootLayout() {
     useShoppingStore.getState().load();
     useShoppingListStore.getState().load();
     useMonthlyListStore.getState().load();
-    useSharedStore.getState().load();
     useHabitStore.getState().load();
     useHealthStore.getState().load();
     // Medicine trays: load() also re-arms the four per-tray daily reminders, the same way
@@ -435,7 +424,6 @@ export default function RootLayout() {
     const tierB = InteractionManager.runAfterInteractions(() => {
       staggerRef.current = runStaggered([
         () => useFeedbackStore.getState().load(),
-        () => usePeersStore.getState().load(),
         () => useReceiptStore.getState().load(),
         // Tombstoned tasks, for the day-view's "Recently deleted" restore zone (2026-07-27).
         // Tier B since 2026-07-28: nothing on any first paint draws a tombstone — the zone
@@ -549,52 +537,6 @@ export default function RootLayout() {
     void SystemUI.setBackgroundColorAsync(theme.bg).catch(() => { /* unsupported — ignore */ });
     try { NavigationBar.setStyle(isDark ? 'light' : 'dark'); } catch { /* unsupported — ignore */ }
   }, [theme.bg, isDark]);
-
-  // LAN live-sync (Decision 038 app integration): start/stop lib/syncService's
-  // transport as the settings toggle flips, once a stable deviceId exists (settings
-  // store self-heals it on load()). No-op (isSyncAvailable() false) outside a real
-  // build with the native transport modules linked. Stopped on unmount as a safety
-  // net, though the root layout normally lives for the app's whole lifetime.
-  // Deliberately NOT keyed on userName: startSync() is idempotent while already
-  // running, so a rename wouldn't actually re-advertise the new name anyway — the
-  // advertised name only updates on the next real stop/start (toggle off-on or
-  // relaunch), rather than every dependent's name edit dropping every live peer
-  // connection to force a restart that wouldn't have picked up the change either.
-  useEffect(() => {
-    if (!loaded || !deviceId) return;
-    if (lanSyncEnabled) {
-      startSync({ deviceId, name: userName || 'UnFocus' });
-    } else {
-      stopSync();
-    }
-    return () => stopSync();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, lanSyncEnabled, deviceId]);
-
-  // A paired peer's change lands in SQLite through lib/liveSync's applyDelta, which never
-  // touches a store — so reload whichever store it changed (2026-09-29). Batched on a short
-  // timer: a peer re-broadcasting a whole list sends one delta per row, and one reload per
-  // row would re-render the list n times for one change.
-  useEffect(() => {
-    const pending = new Set<string>();
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    const flush = () => {
-      timer = null;
-      if (pending.has('tasks') || pending.has('task_steps')) useTaskStore.getState().load();
-      if (pending.has('shopping_items')) useShoppingStore.getState().load();
-      if (pending.has('people')) usePeopleStore.getState().load();
-      if (pending.has('tags')) useTagStore.getState().load();
-      pending.clear();
-    };
-    const unsubscribe = onRemoteRowApplied((table) => {
-      pending.add(table);
-      if (!timer) timer = setTimeout(flush, 300);
-    });
-    return () => {
-      unsubscribe();
-      if (timer) clearTimeout(timer);
-    };
-  }, []);
 
   // Auto-backup on background; keep the widgets + persistent overview notification
   // current on every foreground/background transition (they show "today", which the
@@ -791,16 +733,13 @@ export default function RootLayout() {
         ))}
         {/* ── Still real screens, deliberately ───────────────────────────────────────────
             `scan` is a full-screen camera, `settings` is a destination you go to on purpose
-            rather than a step inside a task, and `shared`/`pair-device`/`automations` sit behind
-            SHARING_VISIBLE or Advanced. Note `settings` and `scan` are registered by Expo
+            rather than a step inside a task, and `automations` sits behind
+            Settings. Note `settings` and `scan` are registered by Expo
             Router's file convention rather than listed here — only a screen needing non-default
             options needs an entry. */}
         <Stack.Screen name="scan" />
-        <Stack.Screen name="shared" />
-        <Stack.Screen name="pair-device" />
         <Stack.Screen name="automations" />
         <Stack.Screen name="capture" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="share-modal" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
       </Stack>
       <AppModalHost />
       <CardExpandHost />

@@ -47,7 +47,7 @@
  *     same-day "full-screen card expansion" pass, which took Health off the bar and gave To-do
  *     its tab back) → Shopping/To-do/Home (2026-08-19) → this, which is Decision 036 again.
  *   - **The tab-level screens all live in `app/(tabs)/`**: `shopping`, `plans`, `index`,
- *     `habits`, `health`. `app/habits.tsx` and `app/health.tsx` moved back in on 2026-08-22;
+ *     `habits`, `health`. `app/(tabs)/habits.tsx` and `app/(tabs)/health.tsx` moved back in on 2026-08-22;
  *     each is a thin `ScreenScaffold` wrapper at `tier="site"` around the surface component
  *     that holds its real content (components/HabitsSurface.tsx, components/HealthSurface.tsx),
  *     the same shape `app/(tabs)/plans.tsx` has around TodoSurface. Those surfaces exist
@@ -76,7 +76,6 @@
  *                   ("Food") is kept only as the tab label source.
  *       automations → Settings → Varsler tab "Automatisering" link (app/settings.tsx)
  *       budget    → app/(tabs)/shopping.tsx done-flow header link
- *       shared    → app/share-modal.tsx "Done" + app/scan.tsx QR-scan result
  *       scan      → app/(tabs)/shopping.tsx header "Scan" button (see above)
  *       settings  → home screen header gear (and goToSite(..., '/settings') callers)
  *   - **goToSite() invariant (post-pager-migration):** a route in TAB_ROUTE_NAME is one
@@ -103,7 +102,6 @@ export type SiteRoute =
   | '/notes'
   | '/scan'
   | '/budget'
-  | '/shared'
   | '/automations'
   | '/settings';
 

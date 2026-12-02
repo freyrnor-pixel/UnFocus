@@ -36,7 +36,7 @@
  *
  * Connections:
  *   Imports → lib/db, lib/dataAccess, lib/storeCrud (the guarded by-id update),
- *             lib/id, lib/liveSync, lib/syncService,
+ *             lib/id, lib/liveSync,
  *             lib/quantity (unit-aware dedupe in add() + mergeDuplicateItems()),
  *             lib/syncRow (syncRow/syncRows — the shared stamp+broadcast pair),
  *             store/useSettingsStore,
@@ -45,8 +45,7 @@
  *             resetMonthlyList, so live widgets don't wait for foreground/background)
  *   Used by → app/(tabs)/shopping.tsx, app/inventory-edit.tsx (add/update/removeWithSource)
  *             components/CatalogueAddSheet.tsx (type), components/AddDishSheet.tsx (add), components/UpdateSheet.tsx (type)
- *             components/MonthlyTableRow.tsx (type), components/ShoppingRow.tsx (type), components/WeekListCard.tsx (type),
- *             components/SharedRequestsSection.tsx (add), components/MonthlyResetSummaryModal.tsx (MonthlyResetSummary),
+ *             components/MonthlyTableRow.tsx (type), components/ShoppingRow.tsx (type), components/WeekListCard.tsx (type), components/MonthlyResetSummaryModal.tsx (MonthlyResetSummary),
  *             lib/shoppingGroups.ts (type); app/(tabs)/shopping.tsx hydrates via load() in its on-focus effect (Phase 5 — no global bootstrap yet)
  *   Data    → defines a Zustand store; owns SQLite tables shopping_items + shopping_trips
  *
@@ -166,7 +165,6 @@ import { replaceById, updateById } from '@/lib/storeCrud';
 import { generateId } from '@/lib/id';
 import { mergeAmounts, normalizeUnit, parseAmount, unitsCompatible } from '@/lib/quantity';
 import { softDelete } from '@/lib/liveSync';
-import { broadcastRow } from '@/lib/syncService';
 import { syncRow, syncRows } from '@/lib/syncRow';
 import { useSettingsStore } from '@/store/useSettingsStore';
 import { scheduleWidgetSync } from '@/lib/widgets/sync';
@@ -464,7 +462,6 @@ function softDeleteItemRows(ids: string[]): void {
   const deviceId = useSettingsStore.getState().deviceId;
   for (const id of ids) {
     softDelete('shopping_items', id, deviceId);
-    broadcastRow('shopping_items', id);
   }
 }
 
@@ -635,7 +632,6 @@ export const useShoppingStore = create<ShoppingStore>((set, get) => ({
     // the delete on next sync. pruneOldData() doesn't currently prune shopping_items
     // by date (config-like lifecycle), so tombstones persist until re-added/reset.
     softDelete('shopping_items', id, useSettingsStore.getState().deviceId);
-    broadcastRow('shopping_items', id);
     set((s) => ({ items: s.items.filter((i) => i.id !== id) }));
     scheduleWidgetSync();
   },
@@ -663,7 +659,6 @@ export const useShoppingStore = create<ShoppingStore>((set, get) => ({
 
     // Soft-delete (Decision 038b tombstone) — see remove()'s comment.
     softDelete('shopping_items', id, useSettingsStore.getState().deviceId);
-    broadcastRow('shopping_items', id);
     set((s) => ({ items: s.items.filter((i) => i.id !== id) }));
     scheduleWidgetSync();
   },

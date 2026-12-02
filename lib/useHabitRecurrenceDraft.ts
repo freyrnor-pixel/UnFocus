@@ -1,7 +1,7 @@
 /**
  * useHabitRecurrenceDraft.ts — shared quick-add draft state for a habit's schedule.
  *
- * Both habit composers (app/habits.tsx and components/HomeHabitsCard.tsx) mount an
+ * Both habit composers (app/(tabs)/habits.tsx and components/HomeHabitsCard.tsx) mount an
  * IDENTICAL quick-add panel, pinned against each other by lib/__tests__/energyModes.test.ts.
  * The 2026-08-11 "every N days/weeks" feature adds a repeat picker plus up to three
  * conditional cells (weekday chips, day-of-month, weekly-goal) on top of that panel — five

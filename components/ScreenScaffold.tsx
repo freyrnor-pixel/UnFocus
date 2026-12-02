@@ -353,8 +353,6 @@ type Props = {
   /** Rendered height of `stickyBelowHeader` — required whenever that prop is passed. */
   stickyBelowHeaderHeight?: number;
   /** Info/hint toggle — forwarded to the header ⓘ button. */
-  /** Site-tier only — forwarded to the header's optional share icon. */
-  onSharePress?: () => void;
   /** Site-tier only — forwarded to the header's optional scan icon. */
   onScanPress?: () => void;
   /** Site-tier only — forwarded to the header's optional card-layout icon. */
@@ -474,7 +472,6 @@ export default function ScreenScaffold({
   headerRight,
   stickyBelowHeader,
   stickyBelowHeaderHeight = 0,
-  onSharePress,
   onScanPress,
   onManageCardsPress,
   editMode,
@@ -1059,7 +1056,6 @@ export default function ScreenScaffold({
           isHome={isHome}
           onBack={onBack}
           headerRight={headerRight}
-          onSharePress={onSharePress}
           onScanPress={onScanPress}
           onManageCardsPress={onManageCardsPress}
           editMode={editMode}

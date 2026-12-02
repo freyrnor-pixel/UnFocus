@@ -208,7 +208,7 @@
  *   - **The move shortcut + "fields follow the section" (2026-08-11, Wave B — Blokk 2/3)**:
  *     `handleMoveSection` writes the SAME `{ date: todayStr(), hasStartDate: !task.hasStartDate }`
  *     pair every other write path here uses (commitWhenever/InlineTaskAdd in
- *     app/plans.tsx) — one way a task's date gets set, still. It bypasses the draft
+ *     app/(tabs)/plans.tsx) — one way a task's date gets set, still. It bypasses the draft
  *     and persists immediately, since the steps variant never opens a Save/Discard editor;
  *     it reads/writes `task` directly, never `draft` (the steps variant's `draft` is a static
  *     copy taken at mount and never re-seeded — see `openEditor`). In the FULL editor, the
@@ -317,8 +317,6 @@ type Props = {
   variant?: 'full' | 'steps';
   /** All-tasks-only: show the delete action in the editor. */
   showDelete?: boolean;
-  /** All-tasks-only: show the "Shared out" toggle in the editor. */
-  showShareOut?: boolean;
   /** Shared color cue (Today / This week views). */
   tinted?: boolean;
   /** Domain-hue left rail (color-rail layout — 2026-07-13 redesign). 4px left border. */
@@ -355,7 +353,7 @@ type Props = {
   newFields?: { meta: boolean; price: boolean; extras: boolean };
   /**
    * Reports the editor opening and closing. Only a parent that has to KNOW needs it — today
-   * that is app/plans.tsx's drag-reorder, which stands the gesture down while a card's
+   * that is app/(tabs)/plans.tsx's drag-reorder, which stands the gesture down while a card's
    * editor is open (components/DraggableTaskRow's `isOpen`), so a long-press inside a text
    * field can't grab the row. The expand state itself stays this component's.
    */
@@ -384,7 +382,6 @@ function TaskCard({
   task,
   variant = 'full',
   showDelete,
-  showShareOut,
   tinted,
   railColor,
   sharedDirection,
@@ -412,7 +409,6 @@ function TaskCard({
   const addStep = useTaskStore((s) => s.addStep);
   const toggleStep = useTaskStore((s) => s.toggleStep);
   const removeStep = useTaskStore((s) => s.removeStep);
-  const setSharedOut = useTaskStore((s) => s.setSharedOut);
   const setFollower = useTaskStore((s) => s.setFollower);
   const followerCycleChain = useTaskStore((s) => s.followerCycleChain);
   const allTasks = useTaskStore((s) => s.tasks);
@@ -1819,15 +1815,6 @@ function TaskCard({
                   </>
                 )}
 
-                {/* Shared out toggle (persists immediately — emits an outgoing shared row) */}
-                {showShareOut && !isNew && (
-                  <>
-                  <View style={styles.toggleRow}>
-                    <Text style={[styles.toggleLabel, { color: theme.textMuted }]}>{t.taskSharedOut}</Text>
-                    <Switch checked={task.sharedOut} onChange={(on) => setSharedOut(task.id, on)} />
-                  </View>
-                  </>
-                )}
               </View>
             </Collapsible>
 

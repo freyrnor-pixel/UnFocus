@@ -16,9 +16,7 @@
  *     (lib/useNewSinceSeen.ts, lib/useEnergyPause.ts). A corrupt blob degrades to the
  *     caller's fallback and is logged; it never takes a screen down.
  *   - **`app_meta` is device-local and must stay that way.** It is not in
- *     lib/syncService.ts's `SyncTable` union and must never be added
- *     (lib/__tests__/liveSync.test.ts guards it). Two people in People/family mode would
- *     otherwise clear each other's glows and pause each other's days.
+ *     lib/liveSync.ts's `SyncTable` union and must never be added.
  *
  * Connections:
  *   Imports → lib/db (the shared handle), lib/dataAccess (logDbError)

@@ -2,7 +2,7 @@
  * HealthSurface.tsx — the health/symptom log content: this week's issues + composer, medicine
  * trays, and the "Health issues" drawer.
  *
- * Extracted from app/health.tsx (2026-08-20, "full-screen card expansion") when Health left the
+ * Extracted from app/(tabs)/health.tsx (2026-08-20, "full-screen card expansion") when Health left the
  * bottom nav and became a Home card instead (components/HomeHealthCard.tsx) — the same
  * `embedded`-prop pattern components/FoodTab.tsx and components/CatalogueTab.tsx already use to
  * mount inside both a full screen and a drawer/card.
@@ -49,7 +49,7 @@
  *     screen could read the context hook safely because `IssueRow` was always a descendant of
  *     ITS OWN ScreenScaffold (health's teal). Embedded inside Home, the nearest
  *     ScreenColorContext is Home's own (`index`'s hue), which would have painted every issue
- *     row's edge in the wrong colour. The screen (app/health.tsx) still resolves the same value
+ *     row's edge in the wrong colour. The screen (app/(tabs)/health.tsx) still resolves the same value
  *     via `getScreenColor(theme, 'health')` — the plain function, not the hook, for the same
  *     "sits above the provider" reason the original file's header explained — so nothing about
  *     the resolved colour changed, only how it reaches the row.

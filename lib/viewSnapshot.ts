@@ -20,10 +20,8 @@
  *             store/useCatalogStore.ts uses for its seed version). No new table.
  *
  * Edit notes:
- *   - **Device-local by design.** lib/syncService.ts only broadcasts tables in its
- *     `SyncTable` union and `app_meta` is not one, so "what my screen was showing" never
- *     travels between paired devices. That matters in People/family mode: two people on two
- *     phones must not clear each other's glows. Do not add `app_meta` to `SyncTable`.
+ *   - **Device-local by design.** `app_meta` is not a `SyncTable` (lib/liveSync.ts); do not
+ *     add it.
  *   - A missing snapshot ('' / null) means "this surface has never had a view saved". The
  *     hook treats that as glow-nothing-and-record — a first visit must not light up every
  *     row on screen, which would be noise rather than information.

@@ -12,7 +12,7 @@
  *   Imports → store/useSettingsStore
  *   Used by → lib/narratorQuotes.ts (the `Lang` TYPE only — it keys its own per-language table
  *             off it; no dictionary, no hook), components/NarratorQuote.tsx (`useLang`),
- *             app/_layout.tsx, app/budget.tsx, app/habit-form.tsx, app/(tabs)/health.tsx, app/(tabs)/index.tsx, app/notes.tsx, app/onboarding/privacy.tsx, app/pair-device.tsx, app/(tabs)/plans.tsx, app/scan.tsx, app/settings.tsx, app/share-modal.tsx, app/shared.tsx, app/(tabs)/shopping.tsx, components/TaskCard.tsx, components/SharedRequestsSection.tsx, components/cover/*, lib/reminders.ts, store/useHabitStore.ts, store/useTaskStore.ts
+ *             app/_layout.tsx, app/budget.tsx, app/habit-form.tsx, app/(tabs)/health.tsx, app/(tabs)/index.tsx, app/notes.tsx, app/onboarding/privacy.tsx, app/(tabs)/plans.tsx, app/scan.tsx, app/settings.tsx, app/(tabs)/shopping.tsx, components/TaskCard.tsx, components/cover/*, lib/reminders.ts, store/useHabitStore.ts, store/useTaskStore.ts
  *   Data    → reads `language` from the settings Zustand store
  *
  * Edit notes:
@@ -41,8 +41,7 @@
  *   - Added keys: nav.settingsLabel, home.todaysPlans, home.seeAllPlans,
  *     health.habits, health.seeAllHabits, health.noHabits, health.addHabit,
  *     shopping.scan, shopping.budget, notes.*, hints.notes.
- *   - Added keys: peers.* (Decision 038 LAN live-sync wiring — app/pair-device.tsx,
- *     app/settings.tsx's sync toggle card).
+ *   - Added keys: peers.* (Decision 038 LAN live-sync wiring — *     app/settings.tsx's sync toggle card).
  *   - Added keys: firstRun.* (2026-07-30 first-run personalization, app/first-run.tsx).
  *     Note what is NOT there: the text-size and starting-screen options carry no labels
  *     of their own — the flow reuses settings.accessibility.fontSize* and nav.* so it
@@ -99,7 +98,7 @@ const en = {
   dayViewDeletedZone: (n: number) => `Recently deleted (${n})`,
   dayViewRestore: 'Restore',
   dayViewDeleteTask: 'Delete',
-  // To-do list screen (app/plans.tsx + components/TaskCard.tsx) — the route
+  // To-do list screen (app/(tabs)/plans.tsx + components/TaskCard.tsx) — the route
   // key stays `plans` for history; the user-facing label is "To-do list" (short
   // form "To-do" in the bottom nav, see nav.plans).
   tasksTitle: 'To-do list',
@@ -188,7 +187,6 @@ const en = {
   taskOrdThird: '3rd',
   taskOrdFourth: '4th',
   taskOrdLast: 'Last',
-  taskSharedOut: 'Shared out',
   // Per-item card types (2026-08-01) — how ONE item draws itself. Named for the situation
   // you'd want them in, the same rule the layout names follow ("In the store", not
   // "Compact"). Deliberately NOT reusing "One thing at a time" — that is already the name
@@ -1256,60 +1254,6 @@ const en = {
     wellbeing: 'Wellbeing',
     other: 'Other',
   },
-  // Sharing
-  sharedTitle: 'Shared',
-  sharedTasks: 'Shared to-dos',
-  sharedShopping: 'Shared shopping',
-  shareSelected: 'Share selected',
-  shareSendText: 'Send as text',
-  shareTitle: 'Share list',
-  shareInstructions: 'They open UnFocus → Scan → "Scan QR code"',
-  // Plain-language "what does sharing do here" copy (HintCard on each share surface).
-  // Note: this is a one-time copy today, either way — no live phone-to-phone sync yet.
-  shareExplainShopping: 'A QR code they scan into their own shopping list, or plain text for anyone',
-  shareExplainTasks: 'A QR code they scan into their own UnFocus, or plain text for anyone',
-  shareExplainLaterBuild: 'A one-time copy for now — live sync comes later',
-  // Child mode (Decision 038c) — locked variant gated by a parent password.
-  scanQrCode: 'Scan QR code',
-  qrScanMode: 'Scan shared list',
-  qrScanInstructions: 'Point at a QR code from another UnFocus user',
-  qrScanSuccess: 'List received!',
-  qrScanSuccessBody: (n: number, kind: 'tasks' | 'shopping') =>
-    `${n} ${kind === 'tasks' ? `plan${n !== 1 ? 's' : ''}` : `item${n !== 1 ? 's' : ''}`} added to your shared list.`,
-  qrInvalid: 'This does not look like an UnFocus QR code.',
-  sharedDone: 'Done',
-  sharedFromLabel: (name: string) => `From ${name}`,
-  sharedBySelf: 'Shared by you',
-  noSharedItems: 'Nothing shared yet — share a list or scan a code',
-  selectAll: 'Select all',
-  deselectAll: 'Deselect all',
-  sharedTasksTab: 'To-do',
-  sharedShoppingTab: 'Shopping',
-  // LAN live-sync (Decision 038 app integration) — pairing + sync toggle
-  peers: {
-    title: 'Paired devices',
-    settingsCardDesc: 'Tasks and shopping, in sync with a paired phone on the same Wi-Fi',
-    syncToggleLabel: 'Sync over Wi-Fi',
-    syncUnavailable: 'Not available in this app version yet',
-    manageLink: 'Paired devices →',
-    noPeers: 'No paired devices yet.',
-    pairedAt: (date: string) => `Paired ${date}`,
-    addDevice: 'Pair a device',
-    removeDevice: 'Remove',
-    removeConfirmTitle: 'Remove this device?',
-    removeConfirmBody: 'Syncing stops. You can pair it again later.',
-    chooseRoleTitle: 'Pairing a device',
-    chooseRoleExplain: 'Same room, both phones. One taps "Show my code", the other taps "Scan a code".',
-    showMyCode: 'Show my code',
-    scanACode: 'Scan a code',
-    showCodeInstructions: 'Have the other phone scan this code.',
-    showCodeNext: 'Next: scan their code',
-    showCodeDone: 'Done',
-    scanInstructions: "Point your camera at the other phone's code.",
-    pairInvalid: 'That does not look like an UnFocus pairing code.',
-    pairedSuccessTitle: 'Paired!',
-    pairedSuccessBody: (name: string) => `You're now paired with ${name}.`,
-  },
   // Notifications (shown to the user in their chosen language)
   notif: {
     // W-F: friendlier, non-urgent weekly nudge ("want to?" energy, no pressure)
@@ -1925,13 +1869,6 @@ const en = {
   // Toggle on/off labels
   on: 'on',
   off: 'off',
-  // Per-screen incoming shared-item prompts (components/SharedRequestsSection.tsx)
-  sharedRequests: {
-    sectionTitle: 'Shared with you',
-    fromLabel: (name: string) => (name ? `${name}:` : ''),
-    accept: 'Add',
-    dismiss: 'Dismiss',
-  },
   // AP-06B — receipts + monthly grocery budget (app/budget.tsx)
   budget: {
     title: 'Budget',
@@ -2533,7 +2470,7 @@ const no: typeof en = {
   dayViewDeletedZone: (n: number) => `Nylig slettet (${n})`,
   dayViewRestore: 'Gjenopprett',
   dayViewDeleteTask: 'Slett',
-  // Gjøremålsliste-skjerm (app/plans.tsx + components/TaskCard.tsx)
+  // Gjøremålsliste-skjerm (app/(tabs)/plans.tsx + components/TaskCard.tsx)
   tasksTitle: 'Gjøremålsliste',
   tasksTabToday: 'I dag',
   // Bevisst IKKE "Nullstill dagen": Innstillinger har allerede "Nullstill alle gjøremål",
@@ -2602,7 +2539,6 @@ const no: typeof en = {
   taskOrdThird: '3.',
   taskOrdFourth: '4.',
   taskOrdLast: 'Siste',
-  taskSharedOut: 'Delt ut',
   cardTypes: {
     label: 'Kortstil',
     standard: 'Fullt',
@@ -3677,59 +3613,6 @@ const no: typeof en = {
     wellbeing: 'Velvære',
     other: 'Annet',
   },
-  // Sharing
-  sharedTitle: 'Delt',
-  sharedTasks: 'Delte gjøremål',
-  sharedShopping: 'Delt handleliste',
-  shareSelected: 'Del valgte',
-  shareSendText: 'Send som tekst',
-  shareTitle: 'Del liste',
-  shareInstructions: 'De åpner UnFocus → Skann → «Skann QR-kode»',
-  // Forklaring på hva deling gjør her (HintCard på hver deleflate).
-  // Merk: dette er en engangskopi i dag, uansett metode — ingen sanntidssynk telefon-til-telefon ennå.
-  shareExplainShopping: 'En QR-kode de skanner inn i sin egen handleliste, eller ren tekst til hvem som helst',
-  shareExplainTasks: 'En QR-kode de skanner inn i sin egen UnFocus, eller ren tekst til hvem som helst',
-  shareExplainLaterBuild: 'En engangskopi foreløpig — sanntidssynk kommer senere',
-  // Barnemodus (Decision 038c) — låst variant styrt av et foreldrepassord.
-  scanQrCode: 'Skann QR-kode',
-  qrScanMode: 'Skann delt liste',
-  qrScanInstructions: 'Pek mot en QR-kode fra en annen UnFocus-bruker',
-  qrScanSuccess: 'Liste mottatt!',
-  qrScanSuccessBody: (n: number, kind: 'tasks' | 'shopping') =>
-    `${n} ${kind === 'tasks' ? `plan${n !== 1 ? 'er' : ''}` : `vare${n !== 1 ? 'r' : ''}`} lagt til i delt liste.`,
-  qrInvalid: 'Dette ser ikke ut som en UnFocus QR-kode.',
-  sharedDone: 'Utført',
-  sharedFromLabel: (name: string) => `Fra ${name}`,
-  sharedBySelf: 'Delt av deg',
-  noSharedItems: 'Ingenting delt ennå — del en liste eller skann en kode',
-  selectAll: 'Velg alle',
-  deselectAll: 'Fjern alle',
-  sharedTasksTab: 'Gjøremål',
-  sharedShoppingTab: 'Handlelist',
-  peers: {
-    title: 'Sammenkoblede enheter',
-    settingsCardDesc: 'Gjøremål og handleliste, i takt med en sammenkoblet telefon på samme Wi-Fi',
-    syncToggleLabel: 'Synkroniser over Wi-Fi',
-    syncUnavailable: 'Ikke tilgjengelig i denne appversjonen ennå',
-    manageLink: 'Sammenkoblede enheter →',
-    noPeers: 'Ingen sammenkoblede enheter ennå.',
-    pairedAt: (date: string) => `Sammenkoblet ${date}`,
-    addDevice: 'Koble sammen en enhet',
-    removeDevice: 'Fjern',
-    removeConfirmTitle: 'Fjerne denne enheten?',
-    removeConfirmBody: 'Synkroniseringen stopper. Du kan koble den sammen igjen senere.',
-    chooseRoleTitle: 'Sammenkobling av enhet',
-    chooseRoleExplain: 'Samme rom, begge telefonene. Én trykker «Vis min kode», den andre «Skann en kode».',
-    showMyCode: 'Vis min kode',
-    scanACode: 'Skann en kode',
-    showCodeInstructions: 'La den andre telefonen skanne denne koden.',
-    showCodeNext: 'Neste: skann deres kode',
-    showCodeDone: 'Ferdig',
-    scanInstructions: 'Pek kameraet mot den andre telefonens kode.',
-    pairInvalid: 'Dette ser ikke ut som en UnFocus-sammenkoblingskode.',
-    pairedSuccessTitle: 'Sammenkoblet!',
-    pairedSuccessBody: (name: string) => `Du er nå sammenkoblet med ${name}.`,
-  },
   notif: {
     // W-F: vennligere, ikke-stressende ukentlig påminnelse ("har du lyst?"-tone)
     weeklyTitle: 'Lyst til å planlegge uken?',
@@ -3901,13 +3784,6 @@ const no: typeof en = {
     nutrition: 'Ernæring',
     other: 'Annet',
   } as Record<string, string>,
-  // Per-skjerm "delt med deg"-forslag (components/SharedRequestsSection.tsx)
-  sharedRequests: {
-    sectionTitle: 'Delt med deg',
-    fromLabel: (name: string) => (name ? `${name}:` : ''),
-    accept: 'Legg til',
-    dismiss: 'Avvis',
-  },
   // AP-06B — kvitteringer + månedlig handlebudsjett (app/budget.tsx)
   budget: {
     title: 'Budsjett',
@@ -4385,7 +4261,7 @@ const is: typeof en = {
   dayViewDeletedZone: (n: number) => `Nýlega eytt (${n})`,
   dayViewRestore: 'Endurheimta',
   dayViewDeleteTask: 'Eyða',
-  // Verkefnalistaskjár (app/plans.tsx + components/TaskCard.tsx)
+  // Verkefnalistaskjár (app/(tabs)/plans.tsx + components/TaskCard.tsx)
   tasksTitle: 'Verkefnalisti',
   tasksTabToday: 'Í dag',
   dayResetAction: 'Leggja daginn til hliðar',
@@ -4453,7 +4329,6 @@ const is: typeof en = {
   taskOrdThird: '3.',
   taskOrdFourth: '4.',
   taskOrdLast: 'Síðasti',
-  taskSharedOut: 'Deilt út',
   cardTypes: {
     label: 'Kortstíll',
     standard: 'Fullt',
@@ -5537,58 +5412,6 @@ const is: typeof en = {
     wellbeing: 'Vellíðan',
     other: 'Annað',
   },
-  sharedTitle: 'Deilt',
-  sharedTasks: 'Deild verkefni',
-  sharedShopping: 'Deildur innkaupalisti',
-  shareSelected: 'Deila völdu',
-  shareSendText: 'Senda sem texta',
-  shareTitle: 'Deila lista',
-  shareInstructions: 'Þeir opna UnFocus → Skanna → „Skanna QR-kóða“',
-  shareExplainShopping: 'QR-kóði sem þeir skanna inn á sinn eigin innkaupalista, eða venjulegur texti fyrir hvern sem er',
-  shareExplainTasks: 'QR-kóði sem þeir skanna inn í sinn eigin UnFocus, eða venjulegur texti fyrir hvern sem er',
-  shareExplainLaterBuild: 'Eitt afrit í bili — rauntímasamstilling kemur síðar',
-  scanQrCode: 'Skanna QR-kóða',
-  qrScanMode: 'Skanna deildan lista',
-  qrScanInstructions: 'Beindu að QR-kóða frá öðrum UnFocus-notanda',
-  qrScanSuccess: 'Listi móttekinn!',
-  qrScanSuccessBody: (n: number, kind: 'tasks' | 'shopping') =>
-    kind === 'tasks'
-      ? `${n} ${isCount(n, 'verkefni bættist', 'verkefni bættust')} við deilda listann.`
-      : `${n} ${isCount(n, 'vara bættist', 'vörur bættust')} við deilda listann.`,
-  qrInvalid: 'Þetta lítur ekki út eins og UnFocus QR-kóði.',
-  sharedDone: 'Lokið',
-  sharedFromLabel: (name: string) => `Frá: ${name}`,
-  sharedBySelf: 'Deilt af þér',
-  noSharedItems: 'Ekkert deilt enn — deildu lista eða skannaðu kóða',
-  selectAll: 'Velja allt',
-  deselectAll: 'Hreinsa val',
-  sharedTasksTab: 'Verkefni',
-  sharedShoppingTab: 'Innkaup',
-  peers: {
-    title: 'Pöruð tæki',
-    settingsCardDesc: 'Verkefni og innkaup, í takt við paraðan síma á sama Wi-Fi',
-    syncToggleLabel: 'Samstilla um Wi-Fi',
-    syncUnavailable: 'Ekki í boði í þessari útgáfu enn',
-    manageLink: 'Pöruð tæki →',
-    noPeers: 'Engin pöruð tæki enn.',
-    pairedAt: (date: string) => `Parað ${date}`,
-    addDevice: 'Para tæki',
-    removeDevice: 'Fjarlægja',
-    removeConfirmTitle: 'Fjarlægja þetta tæki?',
-    removeConfirmBody: 'Samstillingin hættir. Þú getur parað það aftur síðar.',
-    chooseRoleTitle: 'Pörun tækja',
-    chooseRoleExplain: 'Sama herbergi, báðir símar. Annar ýtir á „Sýna kóðann minn“, hinn á „Skanna kóða“.',
-    showMyCode: 'Sýna kóðann minn',
-    scanACode: 'Skanna kóða',
-    showCodeInstructions: 'Láttu hinn símann skanna þennan kóða.',
-    showCodeNext: 'Næst: skannaðu þeirra kóða',
-    showCodeDone: 'Búið',
-    scanInstructions: 'Beindu myndavélinni að kóðanum í hinum símanum.',
-    pairInvalid: 'Þetta lítur ekki út eins og UnFocus-pörunarkóði.',
-    pairedSuccessTitle: 'Parað!',
-    /* Colon: "tengd/tengdur við X" would have to agree with the reader's gender. */
-    pairedSuccessBody: (name: string) => `Tengingin er komin á: ${name}.`,
-  },
   notif: {
     // W-F: vinalegri, streitulaus vikuleg áminning
     weeklyTitle: 'Langar þig að skipuleggja vikuna?',
@@ -5753,13 +5576,6 @@ const is: typeof en = {
     nutrition: 'Næring',
     other: 'Annað',
   } as Record<string, string>,
-  // Tillögur um það sem aðrir hafa deilt (components/SharedRequestsSection.tsx)
-  sharedRequests: {
-    sectionTitle: 'Deilt með þér',
-    fromLabel: (name: string) => (name ? `${name}:` : ''),
-    accept: 'Bæta við',
-    dismiss: 'Hafna',
-  },
   // AP-06B — kvittanir + mánaðarleg innkaupaáætlun (app/budget.tsx)
   budget: {
     title: 'Fjárhagur',

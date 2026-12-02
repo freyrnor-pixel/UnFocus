@@ -174,8 +174,6 @@ type Props = {
   headerRight?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   /** Info/hint toggle (optional). When provided, an ⓘ icon appears in the header controls. */
-  /** Site-tier only. When provided, a share icon appears in the header controls. */
-  onSharePress?: () => void;
   /** Site-tier only. When provided, a scan icon appears in the header controls. */
   onScanPress?: () => void;
   /**
@@ -197,7 +195,7 @@ type Props = {
   attachedBelow?: boolean;
 };
 
-export default function ScreenHeader({ title, tier, isHome, onBack, headerRight, style, onSharePress, onScanPress, onManageCardsPress, editMode, attachedBelow }: Props) {
+export default function ScreenHeader({ title, tier, isHome, onBack, headerRight, style, onScanPress, onManageCardsPress, editMode, attachedBelow }: Props) {
   const t = useT();
   const theme = useAppTheme();
   const router = useRouter();
@@ -331,17 +329,6 @@ export default function ScreenHeader({ title, tier, isHome, onBack, headerRight,
       <Ionicons name="settings-outline" size={24} color={theme.text} />
     </PressableScale>
   );
-  const shareButton = onSharePress ? (
-    <PressableScale
-      onPress={onSharePress}
-      hitSlop={HitSlop.base}
-      accessibilityRole="button"
-      accessibilityLabel={t.shareTitle}
-      scaleTo={0.9}
-    >
-      <Ionicons name="share-social-outline" size={22} color={theme.text} />
-    </PressableScale>
-  ) : null;
   const scanButton = onScanPress ? (
     <PressableScale
       onPress={onScanPress}
@@ -452,25 +439,24 @@ export default function ScreenHeader({ title, tier, isHome, onBack, headerRight,
 
   // Site-tier control count, needed before titleNode below decides whether to shrink-to-fit.
   // Grouped controls order (right-handed, left-to-right): [update] [bug] [✓ email] [✕ delete]
-  // [cards] [layout] [scan] [share] [ⓘ info] [gear]. Bug + email + delete all render only while debug
+  // [cards] [layout] [scan] [ⓘ info] [gear]. Bug + email + delete all render only while debug
   // mode is on (null otherwise), so the default header is two icons lighter than it used to be;
-  // share/scan only render when the screen passes onSharePress/onScanPress,
-  // which Shopping now does only when the matching feature flag is on. Gear is outermost on
+  // scan only renders when the screen passes onScanPress. Gear is outermost on
   // whichever side the group sits (Decision 034). Items that don't apply are null/filtered.
   const siteControls = tier === 'site'
-    ? ([updateButton, bugButton, emailButton, deleteButton, editButton, manageCardsButton, scanButton, shareButton, gearButton].filter(Boolean) as React.ReactNode[])
+    ? ([updateButton, bugButton, emailButton, deleteButton, editButton, manageCardsButton, scanButton, gearButton].filter(Boolean) as React.ReactNode[])
     : [];
 
   // **List controls follow the LIST, not the tier (2026-08-20).** The layout and share icons
   // are not site chrome — the gear, the update cloud and the debug trio are. They belong to
   // whichever surface draws a list, and the whole reason the layout icon is on a header at all
   // is that the choice is made while looking at the list it changes. That was indistinguishable
-  // from site chrome while every list lived on a tab; the 5→3 merge moved app/plans.tsx to a
+  // from site chrome while every list lived on a tab; the 5→3 merge moved app/(tabs)/plans.tsx to a
   // pushed screen, and gating these on `tier === 'site'` would have silently dropped the To-do
   // screen's layout picker — the only way to reach the timeline and focus layouts — with no
   // error anywhere, since a prop the header ignores looks exactly like a prop it honours.
   const subListControls = tier === 'sub'
-    ? ([manageCardsButton, shareButton].filter(Boolean) as React.ReactNode[])
+    ? ([manageCardsButton].filter(Boolean) as React.ReactNode[])
     : [];
 
   // The card itself (see the file header's "The card is ALWAYS there" note): one opaque
