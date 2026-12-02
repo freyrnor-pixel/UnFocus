@@ -1,33 +1,15 @@
 /**
- * (tabs)/_layout.tsx — swipeable pager for the 3 main sites (Decision 032 successor).
+ * (tabs)/_layout.tsx — the swipeable pager for the 5 bottom-nav tabs.
  *
- * **5 tabs became 3 on 2026-08-20.** To-do and Habits stopped being tabs — their daily rows
- * merged onto Home, which is the "I dag" tab now, and both screens live on as pushed
- * sub-screens (app/plans.tsx, app/habits.tsx) holding the deep surfaces a daily list has no
- * room for. Nothing about the pager mechanics below changed; there are simply three pages.
+ * Handle · Gjøremål · Hjem (centre, the start tab) · Vaner · Helse, co-mounted in one
+ * react-native-pager-view-backed top-tabs navigator (tabBarPosition="bottom"), so moving between
+ * tabs is one continuous native slide with no route remount. BottomNav is drawn as
+ * PagerFloatingNav's absolute overlay and applies the bottom safe-area inset itself. Order must
+ * match lib/siteNav.ts's SITE_ITEMS.
  *
- * Co-mounts Handle/Gjøremål/Meg in one react-native-pager-view-backed
- * material-top-tabs navigator (tabBarPosition="bottom") so swiping between sites is
- * one continuous native slide with no route remount — replacing the old separate-routes
- * + SiteSwipeView double-motion (native push/back + a second hand-rolled flick), which
- * read as a "click" instead of a phone-page swipe. BottomNav renders as PagerFloatingNav's
- * absolute overlay (2026-07-26 — see the "Floated bottom-nav" edit note below for why it's no
- * longer react-navigation's own tab-bar slot), applying the bottom safe-area inset itself the
- * way ScreenScaffold's old bottomBlock did.
- *
- * Also renders ONE shared L1/L2 background (ScreenBackground + ParticleBackground; the
- * cross-faded HomeHeroBackground was removed 2026-09-27 — one colour on every tab) behind the whole pager, instead of each of the
- * 3 screens mounting its own via ScreenScaffold. react-native-pager-view slides each
- * screen's whole subtree horizontally, so a per-screen background used to slide right
- * along with the content — reading as "each screen has its own picture" instead of a fixed
- * backdrop. Hoisting it here decouples it from the swipe: it sits behind TopTabs. Both L1
- * layers stay mounted; the Home hero is overlaid in an Animated.View whose opacity
- * cross-fades in on Home / out elsewhere (Home is an END tab since 2026-08-19, so this fires
- * on the last swipe of a run rather than on most of them). This replaced an earlier `isHomeActive ? <HomeHeroBackground/> : <ScreenBackground/>`
- * MOUNT SWAP, which created/destroyed react-native-svg + gradient views (and restarted the
- * hero's Animated loops) on the exact frame a swipe settled — a per-swipe hitch that read
- * as laggy swiping. The 3 tab screens pass ownBackground={false} to ScreenScaffold so they
- * don't ALSO paint their own copy.
+ * Also renders the ONE shared backdrop (ScreenBackground + ParticleBackground) behind the whole
+ * pager, so it stays fixed while pages slide over it. Each tab screen therefore passes
+ * ownBackground={false} to ScreenScaffold.
  *
  * Connections:
  *   Imports → lib/frost (the nav bar's FrostContext), expo-router/js-top-tabs (TopTabs — Expo Router's own SDK-56 top-tabs

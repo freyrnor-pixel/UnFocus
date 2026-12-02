@@ -122,7 +122,7 @@
  *     element can silently empty a SETTING two files away, and `firstRunOptions.test.ts`'s "no
  *     rung is offered that changes nothing" could not see it — distinctness is not effect. That
  *     test now also asserts the field has a real consumer.**
- *   - **`habitViewTab` joined the inert list on 2026-08-06** — app/habits.tsx dropped
+ *   - **`habitViewTab` joined the inert list on 2026-08-06** — app/(tabs)/habits.tsx dropped
  *     its Today/Week/Month switcher entirely (a habit is set up once with a recurrence and
  *     an optional reminder time; the maintainer's call was that browsing by day/week/month
  *     is what a to-do is for, not a habit). The column, type (`HabitViewTab`) and field stay

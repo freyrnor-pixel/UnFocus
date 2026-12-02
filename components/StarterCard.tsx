@@ -92,7 +92,7 @@
  *     chevron) that
  *     toggles them closed to just that one row, animated with `LayoutAnimation` (gated on
  *     `useAccessibility().reducedMotion`, same pattern components/HintCard.tsx's own pill
- *     uses). This is the mechanism app/habits.tsx hand-rolled locally in its
+ *     uses). This is the mechanism app/(tabs)/habits.tsx hand-rolled locally in its
  *     2026-08-06 v2 pass (`examplesCollapsed`/`toggleExamples`, a floating bulb+chevron pill
  *     when closed) — moved here and reshaped (closed state is now a normal-looking row, not a
  *     pill) so every caller with real suggestion content shares one identical implementation
@@ -146,7 +146,7 @@
  *     bare at 33.5px. The To-do shape won. The rule now is that **an empty-state example is a
  *     row in the list it is an example of** — un-wrapped, in that list's own slot, at the same
  *     width as a real row and as the composer that would create one.
- *     Callers: app/(tabs)/health.tsx, app/habits.tsx, components/GoalsEditor.tsx (which
+ *     Callers: app/(tabs)/health.tsx, app/(tabs)/habits.tsx, components/GoalsEditor.tsx (which
  *     hand-rolled this block before the prop existed), components/PlanTaskCard.tsx (2026-08-12
  *     — the card the shape was taken FROM, which now wraps its own bare example so it gets the
  *     collapse trigger every other surface has). components/EnergyMeter.tsx deliberately

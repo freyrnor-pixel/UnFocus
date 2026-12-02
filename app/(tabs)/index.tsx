@@ -219,7 +219,7 @@ export default function HomeScreen() {
       hasStartDate: false,
     });
   }, [addTask, today, t]);
-  // Inline quick-add from the Home Plans preview — mirrors app/plans.tsx's Whenever
+  // Inline quick-add from the Home Plans preview — mirrors app/(tabs)/plans.tsx's Whenever
   // AddRow: an undated (hasStartDate:false) task dated today, so it shows in Today, the day's
   // list, and the All tab's Whenever without any extra sync. Lets a task be created without
   // leaving Home (was: force-navigate to /plans). `extra` carries whichever of PlanTaskCard's

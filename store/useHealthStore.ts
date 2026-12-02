@@ -60,7 +60,7 @@
  *     remove() deliberately does NOT clear it, so deleting a medicine leaves the symptom entry
  *     intact and merely un-attributed in the UI — losing the symptom history would be worse
  *     than a dangling id. app/medicine-form.tsx sets it; app/health-form.tsx offers the picker.
- *   - add() returns the created log (not void) so app/health.tsx can seed its lifted edit state.
+ *   - add() returns the created log (not void) so app/(tabs)/health.tsx can seed its lifted edit state.
  *   - app/(tabs)/health.tsx's Quick log card also calls add()/ensureSymptom() directly (essentials-
  *     only instant entry: name + severity, dated today, no notes/times) alongside health-form.tsx's
  *     full multi-field usage.

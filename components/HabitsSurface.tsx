@@ -3,9 +3,9 @@
  *
  * Every habit for the chosen person and day: the filter row, the day/week/month view tabs, the
  * rows themselves, the quick-add at the foot of the list, and the "Goals" drawer under it.
- * Extracted from app/habits.tsx on 2026-08-20, following the `embedded`-prop pattern
+ * Extracted from app/(tabs)/habits.tsx on 2026-08-20, following the `embedded`-prop pattern
  * components/HealthSurface.tsx, components/NotesSurface.tsx and components/TodoSurface.tsx
- * already use — app/habits.tsx is now a thin ScreenScaffold wrapper around this.
+ * already use — app/(tabs)/habits.tsx is now a thin ScreenScaffold wrapper around this.
  *
  * **Why it was extracted**: the Me tab's Habits card was the last card in the app with no
  * full-screen ⤢ button. Its id (`homeHabits`) had been in lib/expandableCards.ts since the
@@ -53,7 +53,7 @@
  *     are unconditional for that reason.
  *   - The rest of this file's history — the row shape, the two starter chips, the Goals drawer's
  *     placement, the reward system's deliberate absence — is unchanged by the extraction and is
- *     documented inline at each site. app/habits.tsx's own header keeps the screen-level
+ *     documented inline at each site. app/(tabs)/habits.tsx's own header keeps the screen-level
  *     history that predates the split.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -431,7 +431,7 @@ function HabitCard({
  * ⚠️ **No `embedded` prop, unlike its three sibling surfaces — and that is a decision, not an
  * omission.** components/HealthSurface.tsx, NotesSurface and TodoSurface each take one because
  * each has a caller that is still a real pushed SCREEN. This one does not: both of its callers
- * are panes (app/habits.tsx became a centre pop-up in the same 2026-08-20 pass, and
+ * are panes (app/(tabs)/habits.tsx became a centre pop-up in the same 2026-08-20 pass, and
  * components/CardExpandHost.tsx was always one), so a flag distinguishing them would be true at
  * every call site — the "optional prop nothing varies" shape this pass deleted elsewhere.
  * If Habits is ever a pushed screen again, add the flag back with the caller that needs it.
@@ -1044,8 +1044,8 @@ const baseStyles = StyleSheet.create({
   // A pushed sub-screen reserves no bottom nav, so its lower edge lands on the safe area
   // rather than on chrome — and an edge that does not meet glass keeps its margin
   // (lib/__tests__/screenRhythm.test.ts). It padded nothing here while it was a tab.
-  // **Only the card-stack rhythm lives here** — the screen-edge padding is app/habits.tsx's,
-  // the same split app/(tabs)/plans.tsx ↔ components/TodoSurface.tsx and app/health.tsx ↔
+  // **Only the card-stack rhythm lives here** — the screen-edge padding is app/(tabs)/habits.tsx's,
+  // the same split app/(tabs)/plans.tsx ↔ components/TodoSurface.tsx and app/(tabs)/health.tsx ↔
   // components/HealthSurface.tsx already use. This surface is mounted a second way, inside
   // components/CardExpandHost.tsx, which supplies its own inset; padding here would be a second
   // one stacked on whichever host it is in. lib/__tests__/screenRhythm.test.ts asserts both

@@ -320,7 +320,7 @@
  *   - **Tab bar (2026-07-23, shared component)**: the Weekly/Monthly switcher is
  *     `components/TabSlider.tsx` — a single accent pill SLIDES between the two content-sized
  *     segments, replacing the old per-tab `TabBoxHighlight` boxes. Same shared component as
- *     app/plans.tsx and app/settings.tsx's tab bars. Every tab's `accent` in
+ *     app/(tabs)/plans.tsx and app/settings.tsx's tab bars. Every tab's `accent` in
  *     `TAB_META` is the neutral brand
  *     `theme.accent` (blue), so the pill's hue matches Plans and the
  *     bottom nav — one consistent "selected" colour app-wide (visual-audit 2026-07-20: Weekly's

@@ -451,7 +451,7 @@ export default function ScreenHeader({ title, tier, isHome, onBack, headerRight,
   // are not site chrome — the gear, the update cloud and the debug trio are. They belong to
   // whichever surface draws a list, and the whole reason the layout icon is on a header at all
   // is that the choice is made while looking at the list it changes. That was indistinguishable
-  // from site chrome while every list lived on a tab; the 5→3 merge moved app/plans.tsx to a
+  // from site chrome while every list lived on a tab; the 5→3 merge moved app/(tabs)/plans.tsx to a
   // pushed screen, and gating these on `tier === 'site'` would have silently dropped the To-do
   // screen's layout picker — the only way to reach the timeline and focus layouts — with no
   // error anywhere, since a prop the header ignores looks exactly like a prop it honours.

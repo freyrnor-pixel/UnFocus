@@ -1,35 +1,9 @@
 /**
- * habits.tsx — Habits (today's list only, 2026-08-06), its own bottom-nav tab.
+ * habits.tsx — the Habits tab ("Vaner"), one of the 5 pager tabs.
  *
- * An optional child-profile selector and per-habit cards (progress, expandable week strip
- * + rest-day toggle, quick-add). **The Today/Week/Month browsing tabs are gone** — see the
- * dated edit note below; a habit is set up once with a recurrence + optional reminder, and
- * the maintainer's call was that browsing it by day/week/month is what a to-do is for.
- *
- * **Split out of app/(tabs)/health.tsx (2026-07-23, UX audit finding E1)**: Habits used
- * to be embedded inside the Health tab — but Health's tab name/icon promised symptom
- * tracking, and a whole separate habit-building system living inside it was a
- * name-vs-content mismatch a user had to learn by accident. This file is that embedded
- * section, unchanged in behavior, promoted back to its own bottom-nav tab (replacing
- * Scan — see lib/siteNav.ts's Edit notes for the full E1/E2 rationale). Health keeps
- * only its symptom-tracking content.
- *
- * ⚠️ **It is a bottom-nav tab AGAIN as of 2026-08-22** (maintainer: *"5 screens might be needed
- * again, so we can split at least into Shopping, To-do, Home, Habits and Health"*). It was a tab
- * until the 2026-08-20 5→3 merge, then a card on the Me tab, then — when every card-in-a-card
- * pass needed a real full-screen body — a `CenterModalScreen` pop-up route reached from that
- * card. It is a `<TopTabs.Screen>` again now, and its Home card is gone: a card AND a tab for one
- * surface is the duplication worth avoiding. The deeper habit surfaces (per-habit config, the
- * calendar views) are still their own pushed routes.
- *
- * ⚠️ **The CONTENT of this screen lives in components/HabitsSurface.tsx as of 2026-08-20.**
- * This file is a thin ScreenScaffold wrapper around it, the same shape app/(tabs)/plans.tsx has
- * around TodoSurface and app/(tabs)/health.tsx has around HealthSurface. Everything below this line is
- * the screen's own history and still describes what that surface draws — read it there, and
- * read that file's header for what the extraction itself changed (nothing visible: the split is
- * a move, and `embedded` only unwraps the screen-edge padding and the foot tree).
- * The reason for the split is that the Me tab's Habits card was the last card in the app with
- * no full-screen ⤢ button, because its registered expansion body was a placeholder.
+ * A thin ScreenScaffold shell around components/HabitsSurface.tsx, which holds the content:
+ * today's habit cards (progress, week strip, rest day, quick-add). Per-habit setup lives in
+ * app/habit-form.tsx. History of how Habits moved between tab, card and pop-up is in git.
  *
  * Connections:
  *   Imports → components/TourTarget (the tour's Habits stop), components/NarratorQuote (2026-08-19 — what a day with no habits due says),

@@ -37,7 +37,7 @@
  *     dismiss-on-tap convenience over a label, not a control with its own name.
  *   - **`duration` is worth raising when you pass an action.** The 2200ms default is tuned
  *     for a toast you only read; an Undo the user has to notice, aim at and hit wants more
- *     (app/plans.tsx passes 5000, matching lib/useGhostTimeout.ts's undo window).
+ *     (app/(tabs)/plans.tsx passes 5000, matching lib/useGhostTimeout.ts's undo window).
  */
 import React, { useEffect } from 'react';
 import { StyleSheet, Text, Pressable, View } from 'react-native';

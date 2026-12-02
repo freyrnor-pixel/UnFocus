@@ -98,7 +98,7 @@ const en = {
   dayViewDeletedZone: (n: number) => `Recently deleted (${n})`,
   dayViewRestore: 'Restore',
   dayViewDeleteTask: 'Delete',
-  // To-do list screen (app/plans.tsx + components/TaskCard.tsx) — the route
+  // To-do list screen (app/(tabs)/plans.tsx + components/TaskCard.tsx) — the route
   // key stays `plans` for history; the user-facing label is "To-do list" (short
   // form "To-do" in the bottom nav, see nav.plans).
   tasksTitle: 'To-do list',
@@ -2470,7 +2470,7 @@ const no: typeof en = {
   dayViewDeletedZone: (n: number) => `Nylig slettet (${n})`,
   dayViewRestore: 'Gjenopprett',
   dayViewDeleteTask: 'Slett',
-  // Gjøremålsliste-skjerm (app/plans.tsx + components/TaskCard.tsx)
+  // Gjøremålsliste-skjerm (app/(tabs)/plans.tsx + components/TaskCard.tsx)
   tasksTitle: 'Gjøremålsliste',
   tasksTabToday: 'I dag',
   // Bevisst IKKE "Nullstill dagen": Innstillinger har allerede "Nullstill alle gjøremål",
@@ -4261,7 +4261,7 @@ const is: typeof en = {
   dayViewDeletedZone: (n: number) => `Nýlega eytt (${n})`,
   dayViewRestore: 'Endurheimta',
   dayViewDeleteTask: 'Eyða',
-  // Verkefnalistaskjár (app/plans.tsx + components/TaskCard.tsx)
+  // Verkefnalistaskjár (app/(tabs)/plans.tsx + components/TaskCard.tsx)
   tasksTitle: 'Verkefnalisti',
   tasksTabToday: 'Í dag',
   dayResetAction: 'Leggja daginn til hliðar',

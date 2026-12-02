@@ -466,7 +466,7 @@ type TaskStore = {
   syncAllTaskCalendarEvents: () => void;
   /**
    * Commit a drag-reorder of the Whenever list: `orderedIds` is the rows the user could SEE,
-   * in their new order. Had no caller at all until 2026-08-01 (app/plans.tsx's drag) —
+   * in their new order. Had no caller at all until 2026-08-01 (app/(tabs)/plans.tsx's drag) —
    * see the implementation for why it slots rather than renumbering the subset 0…n-1.
    */
   reorderTasks: (orderedIds: string[]) => void;
