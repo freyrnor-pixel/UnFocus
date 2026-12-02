@@ -332,9 +332,8 @@ describe('the screen half is wired where it has to be', () => {
     const start = plans.indexOf('const matchFilters = useCallback');
     const body = plans.slice(start, plans.indexOf('  );', start));
     expect(body).toMatch(/isWashedAway\(tk, today, Date\.now\(\)\)/);
-    // ...and behind its feature flag, which must gate the FILTER rather than the drawer, or
-    // turning it off would strand the archived tasks in a section nothing renders.
-    expect(body).toMatch(/taskDecayOn/);
+    // The wash-away flag is retired (always on), so the filter is unconditional.
+    expect(body).not.toMatch(/taskDecayOn/);
   });
 
   it('washed away renders only when it holds something, and shows no age', () => {

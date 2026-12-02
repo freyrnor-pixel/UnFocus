@@ -103,8 +103,8 @@
  *             `pinned`/`dimmed` states themselves arrive as props from the surface, which is
  *             what decides which row won "I'll decide"),
  *             store/useSettingsStore (peopleModeEnabled gates the "For" assignee chip row;
- *             voiceNotesEnabled/contactsEnabled/locationEnabled gate the matching
- *             Advanced-options rows; Energy is no longer gated at all),
+ *             the voice, contact and location rows are always shown (their switches are retired);
+ *             Energy is no longer gated at all),
  *             store/usePeopleStore + components/PersonChip + lib/personColor (2026-07-28 —
  *             the "For" row's roster and the collapsed row's assignee dot),
  *             store/useTagStore + components/TagChip + components/TagPickerRow + lib/tags
@@ -427,15 +427,12 @@ function TaskCard({
   // callback: the hook is the one place that knows about the day's pause, and it returns a
   // frozen inert object (`unpin` a no-op) in Rewards mode, so this costs nothing there.
   const { unpin } = useEnergyPause();
-  const voiceNotesEnabled = useSettingsStore((s) => s.voiceNotesEnabled);
-  const contactsEnabled = useSettingsStore((s) => s.contactsEnabled);
   // Keyboard-avoidance (2026-07-31) for the editor's raw TextInputs — each field lifts itself
   // independently since they sit at different depths inside the expanded editor.
   const titleLift = useKeyboardLift<TextInput>();
   const addStepLift = useKeyboardLift<TextInput>();
   const monthDayLift = useKeyboardLift<TextInput>();
   const hintLift = useKeyboardLift<TextInput>();
-  const locationEnabled = useSettingsStore((s) => s.locationEnabled);
   const lang = useSettingsStore((s) => s.language);
   // People registry (2026-07-28) — the roster is `people` rows now, not childProfiles
   // names. The self row always exists, so "more than one person" is the real signal that
@@ -1259,27 +1256,25 @@ function TaskCard({
                 placeholder={t.taskTitlePlaceholder}
                 returnKeyType="done"
               />
-              {voiceNotesEnabled && (
-                <PressableScale
-                  onPress={toggleTitleVoice}
-                  hitSlop={HitSlop.base}
-                  accessibilityRole="button"
-                  accessibilityLabel={titleListening ? t.taskVoiceTitleStop : t.taskVoiceTitleLabel}
-                  scaleTo={0.9}
+              <PressableScale
+                onPress={toggleTitleVoice}
+                hitSlop={HitSlop.base}
+                accessibilityRole="button"
+                accessibilityLabel={titleListening ? t.taskVoiceTitleStop : t.taskVoiceTitleLabel}
+                scaleTo={0.9}
+              >
+                <View
+                  style={[
+                    styles.micButton,
+                    {
+                      backgroundColor: titleListening ? theme.badSoft : theme.surfaceMuted,
+                      borderColor: rgba(titleListening ? theme.bad : theme.accent, 0.4),
+                    },
+                  ]}
                 >
-                  <View
-                    style={[
-                      styles.micButton,
-                      {
-                        backgroundColor: titleListening ? theme.badSoft : theme.surfaceMuted,
-                        borderColor: rgba(titleListening ? theme.bad : theme.accent, 0.4),
-                      },
-                    ]}
-                  >
-                    <Ionicons name={titleListening ? 'stop' : 'mic'} size={15} color={titleListening ? theme.bad : theme.accent} />
-                  </View>
-                </PressableScale>
-              )}
+                  <Ionicons name={titleListening ? 'stop' : 'mic'} size={15} color={titleListening ? theme.bad : theme.accent} />
+                </View>
+              </PressableScale>
             </View>
 
 
@@ -1703,65 +1698,61 @@ function TaskCard({
                 </View>
 
                 {/* Contact — reserve-only, attach a name+phone snapshot, tap-to-call */}
-                {contactsEnabled && (
-                  <>
-                  <View style={styles.field}>
-                    <View style={styles.labelRow}>
-                      <Text style={[styles.miniLabel, { color: theme.textMuted }]}>{t.taskContactLabel}</Text>
-                      <OptionalTag />
-                    </View>
-                    {draft.contactName ? (
-                      <View style={[styles.thenRow, { backgroundColor: theme.surfaceMuted }]}>
-                        <PressableScale onPress={handleCallContact} disabled={!draft.contactPhone} style={{ flex: 1 }} scaleTo={0.98}>
-                          <Text style={[styles.thenRowText, { color: theme.text }]} numberOfLines={1}>
-                            {draft.contactName}
-                            {draft.contactPhone ? ` · ${draft.contactPhone}` : ''}
-                          </Text>
-                        </PressableScale>
-                        <IconButton icon="close-circle" label={t.taskContactRemove} onPress={handleRemoveContact} size={IconSize.inline} />
-                      </View>
-                    ) : (
-                      <>
-                        <Text style={[styles.wheneverHint, { color: theme.textMuted }]}>{t.taskContactNone}</Text>
-                        <Button label={t.taskContactPick} variant="secondary" size="sm" onPress={handlePickContact} style={styles.thenPickBtn} />
-                      </>
-                    )}
+                <>
+                <View style={styles.field}>
+                  <View style={styles.labelRow}>
+                    <Text style={[styles.miniLabel, { color: theme.textMuted }]}>{t.taskContactLabel}</Text>
+                    <OptionalTag />
                   </View>
-                  </>
-                )}
+                  {draft.contactName ? (
+                    <View style={[styles.thenRow, { backgroundColor: theme.surfaceMuted }]}>
+                      <PressableScale onPress={handleCallContact} disabled={!draft.contactPhone} style={{ flex: 1 }} scaleTo={0.98}>
+                        <Text style={[styles.thenRowText, { color: theme.text }]} numberOfLines={1}>
+                          {draft.contactName}
+                          {draft.contactPhone ? ` · ${draft.contactPhone}` : ''}
+                        </Text>
+                      </PressableScale>
+                      <IconButton icon="close-circle" label={t.taskContactRemove} onPress={handleRemoveContact} size={IconSize.inline} />
+                    </View>
+                  ) : (
+                    <>
+                      <Text style={[styles.wheneverHint, { color: theme.textMuted }]}>{t.taskContactNone}</Text>
+                      <Button label={t.taskContactPick} variant="secondary" size="sm" onPress={handlePickContact} style={styles.thenPickBtn} />
+                    </>
+                  )}
+                </View>
+                </>
 
                 {/* Location — reserve-only, foreground "tag my current location", no reverse geocoding */}
-                {locationEnabled && (
-                  <>
-                  <View style={styles.field}>
-                    <View style={styles.labelRow}>
-                      <Text style={[styles.miniLabel, { color: theme.textMuted }]}>{t.taskLocationLabel}</Text>
-                      <OptionalTag />
-                    </View>
-                    {draft.locationLat != null && draft.locationLng != null ? (
-                      <View style={[styles.thenRow, { backgroundColor: theme.surfaceMuted }]}>
-                        <View style={styles.locationRowContent}>
-                          <Ionicons name="location" size={16} color={theme.accent} />
-                          <Text style={[styles.thenRowText, { color: theme.text }]}>{t.taskLocationTagged}</Text>
-                        </View>
-                        <IconButton icon="close-circle" label={t.taskLocationRemove} onPress={handleRemoveLocation} size={IconSize.inline} />
-                      </View>
-                    ) : (
-                      <>
-                        <Text style={[styles.wheneverHint, { color: theme.textMuted }]}>{t.taskLocationNone}</Text>
-                        <Button
-                          label={t.taskLocationAdd}
-                          variant="secondary"
-                          size="sm"
-                          onPress={handleAddLocation}
-                          loading={locationBusy}
-                          style={styles.thenPickBtn}
-                        />
-                      </>
-                    )}
+                <>
+                <View style={styles.field}>
+                  <View style={styles.labelRow}>
+                    <Text style={[styles.miniLabel, { color: theme.textMuted }]}>{t.taskLocationLabel}</Text>
+                    <OptionalTag />
                   </View>
-                  </>
-                )}
+                  {draft.locationLat != null && draft.locationLng != null ? (
+                    <View style={[styles.thenRow, { backgroundColor: theme.surfaceMuted }]}>
+                      <View style={styles.locationRowContent}>
+                        <Ionicons name="location" size={16} color={theme.accent} />
+                        <Text style={[styles.thenRowText, { color: theme.text }]}>{t.taskLocationTagged}</Text>
+                      </View>
+                      <IconButton icon="close-circle" label={t.taskLocationRemove} onPress={handleRemoveLocation} size={IconSize.inline} />
+                    </View>
+                  ) : (
+                    <>
+                      <Text style={[styles.wheneverHint, { color: theme.textMuted }]}>{t.taskLocationNone}</Text>
+                      <Button
+                        label={t.taskLocationAdd}
+                        variant="secondary"
+                        size="sm"
+                        onPress={handleAddLocation}
+                        loading={locationBusy}
+                        style={styles.thenPickBtn}
+                      />
+                    </>
+                  )}
+                </View>
+                </>
 
                 {/* Goal — connect this task to a Goal (create/select/delete inline).
                     Opt-in via settings.featureGoals (Settings → Advanced → Features). */}

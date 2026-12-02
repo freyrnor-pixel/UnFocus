@@ -384,36 +384,31 @@ describe('the crown is shapes in somebody else\'s canvas, and it does not move',
     // exactly like a crown that draws. So both expressions are extracted and EVALUATED over
     // every combination of their inputs.
     const sb = code('..', '..', 'components', 'ScreenBackground.tsx');
-    const skip = sb.match(/\{(reduceEffects \|\| !decorative) \? null :/)?.[1];
+    const skip = sb.match(/\{(!decorative) \? null :/)?.[1];
     const pass = sb.match(/crown=\{([^}]+)\}/)?.[1];
     expect({ skip: !!skip, pass: !!pass }).toEqual({ skip: true, pass: true });
 
     const draws = new Function(
-      'reduceEffects',
       'decorative',
       'crown',
       `return !(${skip}) && (${pass}) !== undefined;`
-    ) as (r: boolean, d: boolean, c: string) => boolean;
+    ) as (d: boolean, c: string) => boolean;
 
     const bools = [false, true];
-    const table = bools.flatMap((reduceEffects) =>
-      bools.flatMap((decorative) =>
-        (['crown', 'hero', 'none'] as const).map((crown) => ({
-          reduceEffects,
-          decorative,
-          crown,
-          on: !!draws(reduceEffects, decorative, crown),
-        }))
-      )
+    const table = bools.flatMap((decorative) =>
+      (['crown', 'hero', 'none'] as const).map((crown) => ({
+        decorative,
+        crown,
+        on: !!draws(decorative, crown),
+      }))
     );
 
     // It is not constant in either direction. The shipped defaults draw it...
-    expect(table.find((r) => !r.reduceEffects && r.decorative && r.crown === 'crown')!.on).toBe(true);
+    expect(table.find((r) => r.decorative && r.crown === 'crown')!.on).toBe(true);
     // ...onboarding's hero frame draws too...
-    expect(table.find((r) => !r.reduceEffects && r.decorative && r.crown === 'hero')!.on).toBe(true);
-    // ...and each of the three switches can individually put it out, which is what makes the
-    // revert a one-word change and the accessibility promise a real one.
-    expect(table.filter((r) => r.reduceEffects).every((r) => !r.on)).toBe(true);
+    expect(table.find((r) => r.decorative && r.crown === 'hero')!.on).toBe(true);
+    // ...and each of the two inputs can individually put it out. ("Reduce visual effects" is
+    // retired — RETIRED_SETTINGS — so it is no longer an input.)
     expect(table.filter((r) => !r.decorative).every((r) => !r.on)).toBe(true);
     expect(table.filter((r) => r.crown === 'none').every((r) => !r.on)).toBe(true);
   });

@@ -169,7 +169,7 @@
  *             getLayeredShadow, Radius), constants/motion (Travel),
  *             lib/useAppTheme (useAppTheme, useIsDark, useAccessibility),
  *             lib/useDesignLab (useLabShape — the design lab's geometry,
- *             see Edit notes), store/useSettingsStore (glassSurfaces, opaqueCards),
+ *             see Edit notes), (no settings read — the glass switches are retired),
  *             components/PressableScale, expo-linear-gradient
  *   Used by → every screen that renders a card (grep `<Surface`). Callers passing `onPress`
  *             (the key-press path): components/OpenEpisodeCard, app/health-log,
@@ -298,7 +298,6 @@ import {
   getElevation,
   Radius,
 } from '@/constants/theme';
-import { useSettingsStore } from '@/store/useSettingsStore';
 import { useLabShape } from '@/lib/useDesignLab';
 import { Travel } from '@/constants/motion';
 import { useAccessibility, useAppTheme } from '@/lib/useAppTheme';
@@ -438,178 +437,13 @@ export default function Surface({
   const [heldFlat, setHeldFlat] = React.useState(false);
   const staticPressed = isKey && reducedMotion && heldFlat && !disabled;
 
-  // ── The pane (Tactile Glass, 2026-08-15) ────────────────────────────────────────────────
-  // A frosted pane, not an opaque page. `glassSurfaces` is the user's reduce-transparency
-  // switch and is LIVE again — it went inert in the 2026-08-05 reset because everything was
-  // already opaque, which was the state it asked for. Off ⇒ `theme.surface`, which is the
-  // SAME colour already composited over the backdrop, so turning glass off changes what is
-  // drawn and never what colors.test.ts measures.
-  //
-  // `tint` (a caller-supplied fill) still wins outright and stays opaque: its callers pass a
-  // specific colour because they need that exact colour, not a frosted approximation of it.
-  //
-  // `opaqueCards` (2026-08-15) is the third input and the NARROWEST: it takes the frost off
-  // content cards only, leaving sheets, the header and the nav frosted, so the card material
-  // can be judged without also changing the chrome around it. `glassSurfaces` still wins —
-  // with it off, everything here is opaque whatever this says. See the Edit notes.
-  // ── `glassSurfaces` is LIVE again, and this closes a loose end rather than inventing a job ──
-  // It went inert earlier on 2026-09-15 when the lit/shaded edge was deleted: that edge was its
-  // last consumer, so the row in Settings stopped changing anything a user could see, and the
-  // honest move at the time was to drop the read and record the orphan in `DECISIONS_OPEN.md`
-  // rather than leave a dead subscription looking load-bearing.
-  //   The glass pane below gives it a real meaning back, and the SAME one it always had:
-  // "reduce transparency" now means "paint the pane flat instead of lit". That is a difference
-  // the user can see on any screen, so the switch is honest again without being redefined.
-  //   ⚠️ `opaqueCards` stays unread and stays deprecated. It was the card-only half of this
-  // switch, invented to judge the material with the chrome left alone; the material is settled
-  // now and a second, narrower switch over the same property is the thing that made the
-  // 2026-08-15 pair confusing in the first place.
-  const glassSurfaces = useSettingsStore((s) => s.glassSurfaces);
-  // "Reduce visual effects" (2026-08-29) — the user's escape hatch for a GPU-bound device.
-  // It now takes this component's one remaining per-frame GPU cost, the two-pass boxShadow,
-  // plus the translucency (an opaque pane composites in one step). The BlurView it was also
-  // written to disable no longer exists. Off by default; see store/useSettingsStore.ts.
-  const reduceEffects = useSettingsStore((s) => s.reduceEffects);
-  // ⚠️ **THE PARTICLE INTERLOCK IS GONE (2026-09-20, same day it was added), on the
-  // maintainer's challenge: *"I think it should be possible to have a good looking backdrop with
-  // particles without it breaking performance on a high end device."* They are right, and the
-  // reasoning that produced the interlock was inherited rather than measured.**
-  //
-  // What it said: a translucent card over drifting dots dirties the whole window every frame, so
-  // transmission is affordable only when nothing behind it animates. The premise is the
-  // 2026-09-14 ruling — but read what that ruling was measured ON. The app then drew two
-  // SOFTWARE-BLURRED box shadows per card (`OutsetBoxShadowDrawable` + `BlurMaskFilter`, not GPU
-  // accelerated — #728 replaced them with `elevation`) and had only just removed a `BlurView`.
-  // Those are RASTERISATION costs: when the region under them is dirtied, the blur is recomputed
-  // on the CPU. Alpha compositing is not in that class — a translucent quad over a dirty region
-  // is a GPU blend, which is the operation the compositor exists to do.
-  //
-  // The same distinction is what #735 just diagnosed on the canopy backdrop: its cost was a
-  // full-screen `<Svg>` inside a rotating `Animated.View`, so the GPU resampled the whole surface
-  // every frame. Again rasterisation, not blending.
-  //
-  // What transmission actually costs is the OCCLUSION it gives up: an opaque card lets the GPU
-  // skip what is behind it, a translucent one does not, so more pixels are blended. On the
-  // backdrop this app draws — gradients and five 4–6px dots — that is overdraw of simple fills,
-  // which is the cheapest thing a modern GPU does.
-  //
-  // ⚠️ **This is an ARGUMENT, not a measurement, and no harness here can make it one.** #735's
-  // reusable lesson is that green CI was never evidence about frame cost. So: the two are now
-  // INDEPENDENT rather than exclusive — particles have their own Settings toggle, `reduceEffects`
-  // still drops both, and if the device disagrees the bisect is one switch rather than a revert.
-  //
-  // ⚠️ **So this file does NOT read `particlesEnabled`, deliberately.** The interlock's
-  // subscription is removed rather than left reading into a `void`: a live subscription here
-  // re-renders every Surface in the app on a toggle that no longer changes anything a card
-  // draws, which is the cost this component's own memo block was written to avoid. If the
-  // interlock ever comes back, the read comes back with it.
+  // ── The pane ──
+  // Ambient cards (in front of the painted backdrop) transmit it; sheets and the nav bar have
+  // the app's own cards behind them, so they stay opaque. `tint` (a caller-supplied fill) wins
+  // outright and stays opaque. The old "Glass surfaces" / "Reduce visual effects" switches are
+  // retired (store/useSettingsStore.ts RETIRED_SETTINGS) and no longer read here.
   const isAmbient = surfaceContext === 'ambient';
-  // ── An overlay pane is OPAQUE (2026-08-18), and so is the nav bar (2026-08-20) ──────────
-  // Maintainer, against a screenshot of the card menu: *"Cards that overlap other cards should
-  // never be translucent."* A sheet/modal has the app's own cards behind it by construction, so
-  // frost there isn't depth, it's the card underneath showing through: the shot had "Handleliste"
-  // and its green badge legible twice over, and the nav's five labels reading through the Done key.
-  //   **`nav` joined it on 2026-08-20**, and the reason is that the sentence this comment used to
-  // end with expired. It said the chrome "has nothing but backdrop behind it to reveal" — true
-  // only while components/ScreenScaffold.tsx clipped content at the chrome's INNER edges. The
-  // maintainer then asked for the header and the bar to *"only have rounded corners"* with *"the
-  // corners show[ing] content behind it"*, which requires content to travel behind the chrome
-  // again — so the bar has the app's own cards behind it now, exactly like a sheet, and takes the
-  // same answer. (`components/ScreenHeader.tsx` doesn't route through Surface and paints its own
-  // opaque fill for the same reason.) An `ambient` card still frosts: it sits in a vertical list
-  // that never overlaps itself.
-  //   The `overlapsCards` binding that used to stand here is GONE (2026-09-15). #703 made every
-  // pane opaque, so the rule above is now carried by `glassOn`'s own terms below rather than by a
-  // named const, and the const was left computed-but-never-read — which is the dead read this
-  // file's own header warns about two screens up. The RULE is unchanged; only its spelling is.
-  // ── History: two superseded rulings on the ambient pane, kept short ─────────────────────
-  //
-  // Both were sound on their premises and both premises have since been retired. They are
-  // summarised rather than reproduced because the current ruling below cites them, and because
-  // this file has reversed on this question five times — the pattern matters more than the prose.
-  //
-  //   · **2026-08-29 — ambient in dark drew no blur and cast no shadow.** Measured, on the dark
-  //     baselines with the narrator pinned: turning both off left 15 of 21 screens byte-identical
-  //     and moved the rest by 0.05-0.07%, with the cards coming out 2-6/255 LIGHTER. So the
-  //     blur's only contribution in dark was `expo-blur`'s `tint="dark"` making every pane DARKER
-  //     than `theme.surface` claimed. Premise: the ground under a card is flat `#000000`.
-  //   · **2026-09-06 — the ambient pane went fully OPAQUE and the shadow came back.** The premise
-  //     above had just been retired by v2's washes lighting the card column, so a translucent
-  //     pane no longer composited to the `#242424` every contrast test asserts. That objection is
-  //     correct and is answered below; the fix chosen for it was not.
-  //
-  // ── An ambient card is TRANSLUCENT again (2026-09-07), and the predicate is no longer a
-  //    constant ────────────────────────────────────────────────────────────────────────────
-  //
-  // ⚠️ **`&& !isAmbient` (2026-09-06) made this expression CONSTANT-FALSE for the whole app,
-  // and that was not what it was trying to do.** `SurfaceContext` has exactly three values, and
-  // `!overlapsCards` had already excluded `overlay` and `nav` since 2026-08-18. Adding
-  // `!isAmbient` removed the third and last one, so `glassOn` evaluated to `false` for every
-  // surface, in both themes, at every call site — no pane was translucent, and the `BlurView`
-  // below became unreachable code. The commit's own message said *"`overlay`/`nav` are
-  // untouched"*; they had not been reachable for three weeks.
-  //   ⚠️ **Never add a term to this predicate without checking the other terms don't already
-  // cover the space.** `__tests__/glassMaterial.test.ts` ("opaqueCards is scoped to CARDS, and
-  // glassSurfaces still wins over it") EXTRACTS this expression and evaluates it over every
-  // `(context × setting)` combination — 48 of them — asserting some combination still yields
-  // `true`, that ambient-at-defaults is `true`, and that each switch can individually force
-  // `false`. A source-text regex cannot see a constant, which is exactly why three of them
-  // passed over this one.
-  //
-  // **The contrast objection that motivated it was REAL, and is answered by a budget rather
-  // than by opacity.** It is worth restating because it is the thing that must not regress:
-  // `surfaceGlass` is `rgba(255,255,255,0.1412)`, chosen so the composite over a BLACK ground
-  // lands exactly on `#242424` — the colour every contrast test measures. But that alpha
-  // transmits **86%**, so once `components/ScreenBackground.tsx` lit the card column with v2's
-  // washes, a translucent pane composited to something much brighter while the tests went on
-  // asserting `#242424`. Measured at the old wash strength: `textMuted` fell to **3.20:1**,
-  // under WCAG AA. Going opaque did fix that — by deleting the material.
-  //   What fixes it without deleting the material is bounding the GROUND. `lib/glassBudget.ts`
-  // derives the band the painted card may occupy (raw 29–64 of 255: `text` inside rule 10a's
-  // 7–17:1 halation band, `textMuted` ≥ 4.5:1, `border` ≥ 3:1), inverts it through this alpha
-  // to a maximum ground luminance, and `lib/__tests__/glassBudget.test.ts` samples the real
-  // wash field across the card band and asserts every point clears it. The washes were scaled
-  // to fit that budget; the geometry is still v2's. So the composite is bounded by
-  // construction, and the card can go on being glass.
-  //
-  // **The blur does NOT come back with it, and that is the deliberate half of this change.**
-  // A `BlurView` is a per-frame render-effect pass, per card, on lists that scroll — the cost
-  // the 2026-08-29 HWUI trace was cutting. What makes a pane read as glass here is that it
-  // TRANSMITS the lit field behind it (86% of it), plus the lit top-left edge and the drop
-  // shadow. None of those cost anything per frame. The `BlurView` is deleted rather than left
-  // switched off, so the next reader doesn't mistake dead code for a feature that is merely
-  // disabled; `expo-blur` had no other mount in the app.
-  // ── EVERY pane is opaque (2026-09-14), and this is a PERFORMANCE ruling first ───────────
-  //
-  // Maintainer, against a device, with Android's "show surface updates" on: *"the entire screen
-  // flickered in the app, while only blinking while scrolling in the phone's settings."* The
-  // whole window was repainting every frame. `reduceEffects` (opaque cards + no particles + no
-  // orb field) stopped it completely; `reducedMotion` (particles only) stopped most of it.
-  //
-  // **A translucent card is what turned moving particles into a FULL-SCREEN repaint.** The
-  // ambient pane transmitted 86%, and `components/ParticleBackground.tsx` drifts dots behind it
-  // on a loop with no end condition. Every dot that moves dirties the backdrop, and every card
-  // showing that backdrop through must recomposite with it — so the dirty region is not five
-  // dots, it is every card on screen, at 120Hz, forever. Opaque panes CLIP that: the motion can
-  // only dirty the gutters between cards, which is what the phone's own Settings app does.
-  //
-  // The maintainer's own framing, and it is the whole design ruling in one line: *"Cards can
-  // look like glass, but can just cover whatever is behind so it does not have to render how
-  // the particles or lights would look shining through."*
-  //
-  // ⚠️ **The glass read does not depend on transmission and has not since 2026-09-12.** What
-  // makes this pane read as glass is the lit top-left EDGE clearing its shaded side (#701) plus
-  // the drop shadow. Both are static paint on an opaque fill. See this file's header.
-  //
-  // ⚠️ **`glassOn` no longer picks the FILL, and that is deliberate.** Leaving it in the fill
-  // path would have made it constant-`false` for every surface — the exact 2026-09-06 defect
-  // where three source-text assertions were updated to match and all passed while no pane was
-  // translucent. The predicate is not left lying around looking live: it now drives the EDGE,
-  // which is a real, visible difference, so `glassSurfaces` still does something a user can see.
-  // Transmission is an AMBIENT-only property, for the reason `surfaceContext` has carried since
-  // 2026-08-18: a sheet or the nav bar has the app's own CARDS behind it, so "frost" there is the
-  // card underneath reading through, not depth. Those tiers stay opaque at every setting.
-  const transmits = isAmbient && !reduceEffects && glassSurfaces;
+  const transmits = isAmbient;
   // ── FROST (2026-10-11, V2 build step 3) ────────────────────────────────────────────────
   // A pane that is in front of the painted backdrop draws the BLURRED slice of it that sits
   // behind it (components/FrostLayer.tsx), under its usual tint — glass that is frosted rather
@@ -621,8 +455,6 @@ export default function Surface({
     enabled: frostCtx.enabled,
     hasTint: !!tint,
     staticPressed,
-    reduceEffects,
-    glassSurfaces,
     context: surfaceContext,
     frosted: !!frosted,
     paintingHidden: backdropPaintingHidden(),
@@ -658,7 +490,7 @@ export default function Surface({
   //   · `staticPressed` — a pressed card is showing `surfaceMuted` to say "held"; lighting it
   //     at the same time fights the one thing that state exists to communicate.
   //   · `reduceEffects` / `glassSurfaces` — the user's two escape hatches. Costed below.
-  const paneOn = !tint && !staticPressed && !reduceEffects && glassSurfaces;
+  const paneOn = !tint && !staticPressed;
   // ⚠️ **Memoised for the same reason `shadowStyle` and `radii` are, and it matters more here.**
   // This mints a template string and an array of two fresh objects; Fabric re-commits a
   // `boxShadow` whenever its VALUE IDENTITY changes, so an unmemoised version would re-commit
@@ -868,10 +700,10 @@ export default function Surface({
   // `getLayeredShadow` is deliberately still exported and still used by the design lab; this
   // swaps the CALLER, so the two-pass shadow remains one edit away if the look is rejected.
   const shadowStyle = useMemo(
-    () => (shadowLevel === 'flat' || reduceEffects
+    () => (shadowLevel === 'flat'
       ? null
       : getElevation(shadowLevel, theme.shadow)),
-    [theme.shadow, shadowLevel, reduceEffects],
+    [theme.shadow, shadowLevel],
   );
 
   // ── Memoised: the flatten + key-partition pass (2026-08-28, perf) ──────────────────────

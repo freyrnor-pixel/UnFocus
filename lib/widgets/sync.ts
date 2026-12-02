@@ -60,7 +60,7 @@ import {
   traysInUse,
   type TrayId,
 } from '@/lib/medicineSchedule';
-import { refreshPersistentNotification, cancelPersistentNotification } from '@/lib/notifications';
+import { cancelPersistentNotification } from '@/lib/notifications';
 import { saveWidgetSnapshot, WIDGET_ACCENT, type WidgetSnapshot, type WidgetTrayLine } from './snapshot';
 import { renderWidgetByName, WIDGET_NAMES } from './WidgetViews';
 import { useTaskStore } from '@/store/useTaskStore';
@@ -354,20 +354,12 @@ async function updateAndroidWidgets(snapshot: WidgetSnapshot) {
   }
 }
 
-/** Refresh the persistent daily-overview notification, or cancel it if disabled. */
-async function updatePersistentNotification(snapshot: WidgetSnapshot) {
-  const t = getTranslations();
-  const enabled = useSettingsStore.getState().persistentNotifEnabled;
-  if (!enabled) {
-    await cancelPersistentNotification();
-    return;
-  }
-  const lines = snapshot.overview.lines;
-  const body = lines.length > 0 ? lines.join(' · ') : t.notif.overviewNothingElse;
-  await refreshPersistentNotification(
-    { title: snapshot.overview.title, body, color: WIDGET_ACCENT.overview },
-    snapshot.overview.action
-  );
+/**
+ * The persistent daily-overview notification is retired (RETIRED_SETTINGS pins
+ * `persistentNotifEnabled` off), so a refresh only cancels one an older build left posted.
+ */
+async function updatePersistentNotification(_snapshot: WidgetSnapshot) {
+  await cancelPersistentNotification();
 }
 
 /**

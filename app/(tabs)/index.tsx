@@ -150,7 +150,6 @@ export default function HomeScreen() {
   // `spec` prop's comment at the PlanTaskCard mount below.
   const todoSpec = useSurfaceLayout('homeTodo');
   const [todoState, setTodoState] = useCardState('homeTodo');
-  const planTimelineHorizontal = useSettingsStore((s) => s.planTimelineHorizontal);
 
 
   // Mirrors HomeSharedCard's own self-hide check exactly — needed here too so this
@@ -350,7 +349,6 @@ export default function HomeScreen() {
                   deletedTasks={deletedTasks}
                   onRestoreTask={handleRestoreTask}
                   onAddExample={handleAddExampleTask}
-                  horizontal={planTimelineHorizontal}
                   // Home's to-do card is its OWN layout surface, separate from the To-do tab
                   // (2026-07-30): the tab defaults to the day timeline, which needs a whole screen
                   // to be readable, while this card defaults to a plain ruled list like its three
@@ -381,7 +379,7 @@ export default function HomeScreen() {
     ),
     [
       todayTasks, tasks, deletedTasks, dayLog, todoSpec, todoState, setTodoState,
-      planTimelineHorizontal, handleToggleTask, handleAddTask, handleAddTaskAndEdit,
+      handleToggleTask, handleAddTask, handleAddTaskAndEdit,
       handleDeleteTask, handleRestoreTask, handleAddExampleTask, handlePressLogEntry,
       removeMoment, addMoment, styles.section,
     ]

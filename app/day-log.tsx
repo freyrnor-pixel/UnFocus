@@ -106,7 +106,7 @@ export default function DayLogScreen() {
 
   // useDayLog returns undefined (not []) when the flag is off — this screen doesn't
   // care about that distinction, only PlanTaskCard's dayLog-presence gate does.
-  const entries = useDayLog(date, WHOLE_DAY) ?? [];
+  const entries = useDayLog(date, WHOLE_DAY);
 
   const step = useCallback((days: number) => {
     tap();

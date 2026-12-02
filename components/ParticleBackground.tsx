@@ -78,7 +78,6 @@ import {
   View,
 } from 'react-native';
 import { useIsDark, useAccessibility } from '@/lib/useAppTheme';
-import { useSettingsStore } from '@/store/useSettingsStore';
 
 // ─── Mote specs ───────────────────────────────────────────────────────────────
 
@@ -234,16 +233,10 @@ function FallingMote({ spec, tint, core }: { spec: MoteSpec; tint: string; core:
 function ParticleBackground() {
   const isDark = useIsDark();
   const { reducedMotion } = useAccessibility();
-  const particlesEnabled = useSettingsStore((s) => s.particlesEnabled);
-  // ⚠️ **`reduceEffects` is the third term and it is new (2026-09-01).** This field is five
-  // always-mounted moving views the pager composites on every swipe frame — exactly
-  // the class of per-frame cost that switch exists to remove, and it did not exist when this
-  // component was first written. A user who asked for fewer effects must not get this back.
-  const reduceEffects = useSettingsStore((s) => s.reduceEffects);
 
   // `backdropPaintingHidden()` — a pixel-gate capture leaves the whole decorative layer out
   // (scripts/force-appearance.mjs's hideBackdropPainting); a real install never sets it.
-  const showParticles = particlesEnabled && !reducedMotion && !reduceEffects && !backdropPaintingHidden();
+  const showParticles = !reducedMotion && !backdropPaintingHidden();
   if (!showParticles) return null;
 
   // The mote's two colours, matching the handoff's own split: the GLOW takes the field's blue,

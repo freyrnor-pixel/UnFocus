@@ -166,9 +166,8 @@
  *             saveAutoBackup/chooseAutoBackupLocation), lib/aiSetupGuide
  *             (exportAiSetupGuide/exportAiSetupGuideToDevice/pickAndParseAiSetupFile),
  *             lib/aiSetupApply (previewAiSetupConfig/applyAiSetupConfig), lib/feedbackMail, lib/exactAlarmSettings (Android "Alarms & reminders" hint),
- *             lib/haptics, lib/i18n, lib/notifications, lib/reminders, lib/syncService, lib/widgets/sync
- *             (syncWidgetsAndOverview — the persistent-overview toggle refreshes/cancels it, and
- *             the Freyr-mode toggle re-syncs after seeding/unseeding today's tasks + shopping),
+ *             lib/haptics, lib/i18n, lib/notifications, lib/reminders, lib/syncService
+ *             (the Freyr-mode toggle re-syncs after seeding/unseeding today's tasks + shopping),
  *             lib/medicineNotifications (registerMedicineCategory — relabels the medicine
  *             notification's Taken button on a language change),
  *             lib/useAppTheme, store/useFeedbackStore, store/useHabitStore, store/useMedicineStore
@@ -383,7 +382,6 @@ import { registerMedicineCategory } from '@/lib/medicineNotifications';
 import { registerHabitCategory } from '@/lib/habitNotifications';
 import { requestPermissions, syncNotificationCategories } from '@/lib/notifications';
 import { openExactAlarmSettings, showExactAlarmHint } from '@/lib/exactAlarmSettings';
-import { syncWidgetsAndOverview } from '@/lib/widgets/sync';
 import { exportBackup, exportBackupToDevice, pickAndParseBackup, restoreBackup, reloadApp, saveAutoBackup, chooseAutoBackupLocation } from '@/lib/backup';
 import { exportAiSetupGuide, exportAiSetupGuideToDevice, pickAndParseAiSetupFile, AiSetupConfig } from '@/lib/aiSetupGuide';
 import { previewAiSetupConfig, applyAiSetupConfig } from '@/lib/aiSetupApply';
@@ -412,7 +410,6 @@ const NOTIF_SWITCHES = [
   'taskNotificationsEnabled',
   'habitNotificationsEnabled',
   'medicineRemindersEnabled',
-  'persistentNotifEnabled',
 ] as const satisfies readonly (keyof Settings)[];
 
 /**
@@ -470,11 +467,7 @@ const TAB_BAR_HEIGHT = TAB_SLIDER_HEIGHT;
 type FeatureFlagKey =
   | 'featureGoals'
   | 'featureSharing'
-  | 'featureAutomations'
-  | 'featureMedicine'
-  | 'featureDayLog'
-  | 'featureTaskDecay'
-  | 'showGrowth';
+  | 'featureMedicine';
 const FEATURE_ROWS: { key: FeatureFlagKey; copy: (t: ReturnType<typeof useT>) => { label: string; hint: string } }[] = [
   { key: 'featureGoals', copy: (t) => t.config.features.goals },
   // Sharing & QR — omitted while the single-user basics are reworked (2026-08-05, see
@@ -529,13 +522,8 @@ export default function SettingsScreen() {
       // reason this list is one typed object and not 45 separate selector calls.
       featureGoals: s.featureGoals,
       featureSharing: s.featureSharing,
-      featureAutomations: s.featureAutomations,
       featureMedicine: s.featureMedicine,
-      featureDayLog: s.featureDayLog,
-      featureTaskDecay: s.featureTaskDecay,
-      showGrowth: s.showGrowth,
       peopleModeEnabled: s.peopleModeEnabled,
-      voiceNotesEnabled: s.voiceNotesEnabled,
       energySystemEnabled: s.energySystemEnabled,
       energyMode: s.energyMode,
       energyDailyCapacity: s.energyDailyCapacity,
@@ -546,14 +534,11 @@ export default function SettingsScreen() {
       taskNotificationsEnabled: s.taskNotificationsEnabled,
       habitNotificationsEnabled: s.habitNotificationsEnabled,
       medicineRemindersEnabled: s.medicineRemindersEnabled,
-      persistentNotifEnabled: s.persistentNotifEnabled,
       quietHoursEnabled: s.quietHoursEnabled,
       quietHoursStart: s.quietHoursStart,
       quietHoursEnd: s.quietHoursEnd,
       weeklyResetDay: s.weeklyResetDay,
       monthlyResetDate: s.monthlyResetDate,
-      locationEnabled: s.locationEnabled,
-      contactsEnabled: s.contactsEnabled,
       calendarSyncEnabled: s.calendarSyncEnabled,
       dayLogCalendarIds: s.dayLogCalendarIds,
       autoBackupEnabled: s.autoBackupEnabled,
@@ -563,7 +548,6 @@ export default function SettingsScreen() {
       backupPassword: s.backupPassword,
     }))
   );
-  const featureDayLog = settings.featureDayLog;
   // The device's calendars, for the read-visibility picker below. Loaded once on mount and
   // ONLY if access is already held — listDeviceCalendars() never prompts. Settings is not
   // where a permission gets asked for; that happens contextually when the timeline is first
@@ -809,12 +793,6 @@ export default function SettingsScreen() {
       // the four daily reminders, not just hide the card).
       if (keys.some((k) => ['language', 'quietHoursEnabled', 'quietHoursStart', 'quietHoursEnd', 'featureMedicine', 'medicineRemindersEnabled'].includes(k))) {
         syncMedicineNotifs();
-      }
-      // The pinned overview is re-posted in place rather than scheduled, so it has no
-      // scheduler of its own — `persistentOnly` skips the widget writes, which nothing here
-      // changed.
-      if (keys.includes('persistentNotifEnabled')) {
-        void syncWidgetsAndOverview({ persistentOnly: true });
       }
     };
 
@@ -1578,20 +1556,13 @@ export default function SettingsScreen() {
                   </React.Fragment>
                 ))}
 
-                {/* Automations' own screen — revealed right under its switch so the
-                    feature and its entry point stay together. This is still the only way
-                    into app/automations.tsx. Rules the user already made keep running when
-                    the flag is off; only the door is hidden. */}
-                {settings.featureAutomations && (
-                  <>
-                    <View style={[styles.divider, { backgroundColor: theme.border }]} />
-                    <SettingLinkRow
-                      label={t.nav.automations}
-                      hint={t.hints.automations.text}
-                      onPress={() => router.push('/automations')}
-                    />
-                  </>
-                )}
+                {/* Automations' own screen — the only way into app/automations.tsx. */}
+                <View style={[styles.divider, { backgroundColor: theme.border }]} />
+                <SettingLinkRow
+                  label={t.nav.automations}
+                  hint={t.hints.automations.text}
+                  onPress={() => router.push('/automations')}
+                />
               </Surface>
             </View>
             {/* PEOPLE/FAMILY + PAIRED DEVICES — one panel, and it renders nothing at all while
@@ -1792,7 +1763,7 @@ export default function SettingsScreen() {
                     until calendar access is granted, and stays empty if the user declines —
                     a supported permanent state, so there is no prompt and no call to action
                     here. */}
-                {featureDayLog && deviceCalendars.length > 0 ? (
+                {deviceCalendars.length > 0 ? (
                   <>
                     <View style={[styles.divider, { backgroundColor: theme.border }]} />
                     <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>{t.dayLog.calendars.title}</Text>

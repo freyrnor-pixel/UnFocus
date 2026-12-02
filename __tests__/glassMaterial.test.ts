@@ -250,7 +250,7 @@ describe('the material system stays deleted, and stays matte', () => {
     expect(surface).not.toMatch(/<BlurView/);
     expect(surface).not.toMatch(/from 'expo-blur'/);
     // The shadow is not gated on the ground being black.
-    expect(surface).toMatch(/shadowLevel === 'flat' \|\| reduceEffects$/m);
+    expect(surface).toMatch(/shadowLevel === 'flat'$/m);
     // Never a bare ambient exclusion — that is what took LIGHT mode down with it in 2026-09-06.
     expect(surface).not.toMatch(/surfaceContext !== 'ambient'/);
     expect(surface).not.toMatch(/&& !isAmbient;/);
@@ -260,7 +260,7 @@ describe('the material system stays deleted, and stays matte', () => {
     expect(blurMounts).toEqual([]);
   });
 
-  it('turns every bit of it off when the user asks for less transparency', () => {
+  it('lights the pane unless a caller tints it or it is held', () => {
     // `settings.glassSurfaces` went inert in the 2026-08-05 reset because everything was
     // already opaque — the state it was asking for. Now that translucency is back, the toggle
     // is load-bearing again, and this is the assertion that keeps it honest: the blur is gated
@@ -287,28 +287,15 @@ describe('the material system stays deleted, and stays matte', () => {
     // that predicate stopped existing, applied to its successor.
     const expr = surface.match(/const paneOn = ([^;]+);/)?.[1];
     expect(expr).toBeTruthy();
-    const paneOn = new Function('tint', 'staticPressed', 'reduceEffects', 'glassSurfaces',
-      `return ${expr};`) as (t: unknown, p: boolean, r: boolean, g: boolean) => boolean;
-    const bools = [false, true];
-    const table = [undefined, '#ff0000'].flatMap((tint) =>
-      bools.flatMap((pressed) => bools.flatMap((reduce) => bools.map((glass) => ({
-        tint, pressed, reduce, glass, on: !!paneOn(tint, pressed, reduce, glass),
-      })))));
-    // It is not constant in either direction: the shipped defaults light the pane, and every
-    // switch can individually put it out.
-    expect(table.find((r) => !r.tint && !r.pressed && !r.reduce && r.glass)!.on).toBe(true);
-    expect(table.some((r) => r.on)).toBe(true);
-    expect(table.some((r) => !r.on)).toBe(true);
-    // Each of the four terms is load-bearing ON ITS OWN — a term that never changes the answer
-    // is a term that has silently been absorbed by another, which is how `&& !isAmbient` hid.
-    expect(paneOn(undefined, false, false, true)).toBe(true);
-    expect(paneOn('#ff0000', false, false, true)).toBe(false);   // a caller's colour wins
-    expect(paneOn(undefined, true, false, true)).toBe(false);    // held reads as held
-    expect(paneOn(undefined, false, true, true)).toBe(false);    // reduce visual effects
-    expect(paneOn(undefined, false, false, false)).toBe(false);  // reduce transparency
-    // The switch must actually be subscribed, or the truth table above describes a function
-    // nothing calls with a real value.
-    expect(surface).toMatch(/useSettingsStore\(\(s\) => s\.glassSurfaces\)/);
+    const paneOn = new Function('tint', 'staticPressed',
+      `return ${expr};`) as (t: unknown, p: boolean) => boolean;
+    // It is not constant in either direction: the shipped default lights the pane, and each
+    // term can individually put it out. ("Glass surfaces" / "Reduce visual effects" are retired
+    // — RETIRED_SETTINGS — so they are no longer terms.)
+    expect(paneOn(undefined, false)).toBe(true);
+    expect(paneOn('#ff0000', false)).toBe(false);   // a caller's colour wins
+    expect(paneOn(undefined, true)).toBe(false);    // held reads as held
+    expect(surface).not.toMatch(/useSettingsStore\(\(s\) => s\.(glassSurfaces|reduceEffects)\)/);
     // `opaqueCards` stays retired: a second, narrower switch over the same property is what
     // made the 2026-08-15 pair confusing enough to need retiring at all.
     expect(surface).not.toMatch(/\(s\) => s\.opaqueCards/);
@@ -322,7 +309,7 @@ describe('the material system stays deleted, and stays matte', () => {
       // the app's own cards read through them, is unchanged and is now carried by that term
       // rather than by there being no translucent path at all.
       expect(surface).toMatch(/const baseFill = transmits \? theme\.surfaceGlass : opaqueFill;/);
-      expect(surface).toMatch(/const transmits = isAmbient && /);
+      expect(surface).toMatch(/const transmits = isAmbient;/);
     (['light', 'dark'] as const).forEach((mode) => {
       const p = THEMES.default[mode];
       [p.glassTop, p.glassBottom, p.glassTopRaised, p.glassBottomRaised].forEach((stop) => {
@@ -464,7 +451,7 @@ describe('the material system stays deleted, and stays matte', () => {
       // the app's own cards read through them, is unchanged and is now carried by that term
       // rather than by there being no translucent path at all.
       expect(surface).toMatch(/const baseFill = transmits \? theme\.surfaceGlass : opaqueFill;/);
-      expect(surface).toMatch(/const transmits = isAmbient && /);
+      expect(surface).toMatch(/const transmits = isAmbient;/);
     expect(surface).toMatch(/const opaqueFill = isAmbient \? theme\.surface : theme\.surfaceRaised;/);
     // The same pairing `surface`/`surfaceGlass` have one rung down: the opaque token is the
     // translucent one already composited, so a sheet over empty backdrop is unchanged and the

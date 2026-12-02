@@ -605,7 +605,6 @@ export default function TodoSurface({ section, onDayReset }: Props) {
 
   const layoutSpec = useSurfaceLayout('plans');
   const [todayCardState, setTodayCardState] = useCardState('plans');
-  const planTimelineHorizontal = useSettingsStore((s) => s.planTimelineHorizontal);
   const tasksForDate = useTaskStore((s) => s.tasksForDate);
   const toggle = useTaskStore((s) => s.toggle);
   const addTask = useTaskStore((s) => s.add);
@@ -625,8 +624,6 @@ export default function TodoSurface({ section, onDayReset }: Props) {
   const featureSharing = useSettingsStore((s) => s.featureSharing) && SHARING_VISIBLE;
   const energySystemEnabled = useSettingsStore((s) => s.energySystemEnabled);
   const featureGoals = useSettingsStore((s) => s.featureGoals);
-  const featureDayLog = useSettingsStore((s) => s.featureDayLog);
-  const taskDecayOn = useSettingsStore((s) => s.featureTaskDecay);
 
   const [personFilter, setPersonFilter] = useState<string | null>(null);
   const [tagFilter, setTagFilter] = useState<string[]>([]);
@@ -800,15 +797,15 @@ export default function TodoSurface({ section, onDayReset }: Props) {
         personFilter === null ||
         (effectiveAssigneeId(tk, tk.date || today) || selfPersonId) === personFilter) &&
       matchesTagFilter(tk.tagIds, tagFilter) &&
-      !(taskDecayOn && isWashedAway(tk, today, Date.now())),
+      !isWashedAway(tk, today, Date.now()),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `nowMinutes` is the recompute signal for the wash-away cutoff, which reads the clock at call time
-    [showPeople, personFilter, selfPersonId, tagFilter, today, taskDecayOn, nowMinutes]
+    [showPeople, personFilter, selfPersonId, tagFilter, today, nowMinutes]
   );
 
   const washedAway = useMemo(
-    () => (taskDecayOn ? washedAwayTasks(today, Date.now()) : []),
+    () => washedAwayTasks(today, Date.now()),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `tasks`/`nowMinutes` drive the recompute; washedAwayTasks reads the store and the clock at call time
-    [washedAwayTasks, taskDecayOn, today, tasks, nowMinutes]
+    [washedAwayTasks, today, tasks, nowMinutes]
   );
 
   /**
@@ -1434,7 +1431,6 @@ export default function TodoSurface({ section, onDayReset }: Props) {
               spec={layoutSpec}
               padState={todayCardState}
               onPadStateChange={setTodayCardState}
-              horizontal={planTimelineHorizontal}
               onPressTask={(task: Task) => router.setParams({ expandTaskId: task.id })}
               onToggleTask={handleToggleDone}
               onAddTask={handleTimelineAddTask}
@@ -1478,18 +1474,16 @@ export default function TodoSurface({ section, onDayReset }: Props) {
             editing is reached from the goal PICKER's own "Edit goals" row now
             (components/GoalQuickCell.tsx and components/GoalPicker.tsx), which is where you
             already are when you find you need a goal that does not exist yet. */}
-          {featureDayLog && (
-            <SectionCard
-              embedded
-              hue={screenHue}
-              icon="time-outline"
-              label={t.dayLog.earlierDays}
-              collapsed={!todayEarlierOpen}
-              onToggleCollapse={() => setTodayEarlierOpen((v) => !v)}
-            >
-              <RecentDaysList accent={screenHue} />
-            </SectionCard>
-          )}
+          <SectionCard
+            embedded
+            hue={screenHue}
+            icon="time-outline"
+            label={t.dayLog.earlierDays}
+            collapsed={!todayEarlierOpen}
+            onToggleCollapse={() => setTodayEarlierOpen((v) => !v)}
+          >
+            <RecentDaysList accent={screenHue} />
+          </SectionCard>
         </Card>
       </DebugNoteAnchor>
 

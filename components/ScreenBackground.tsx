@@ -125,7 +125,6 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, RadialGradient, Stop, Rect, Ellipse } from 'react-native-svg';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Duration, Ease } from '@/constants/motion';
-import { useSettingsStore } from '@/store/useSettingsStore';
 import { useIsDark, useAccessibility } from '@/lib/useAppTheme';
 import { useGrowth } from '@/lib/useGrowth';
 import { CrownArt, CrownDefs, type BoughlightVariant } from '@/components/CrownArt';
@@ -634,9 +633,6 @@ function ScreenBackground({ decorative: decorativeProp = true, crown = 'none' }:
   const isDark = useIsDark();
   const { reducedMotion } = useAccessibility();
   const { level, intensity } = useGrowth();
-  // See the gate at the orb field below. Read unconditionally (a hook cannot sit behind a
-  // branch) and cheap for anyone who never turns it on.
-  const reduceEffects = useSettingsStore((st) => st.reduceEffects);
   const p = isDark ? DARK : LIGHT;
 
   // The green copy's opacity, which IS `intensity` — the peak alpha lives in the gradient stops
@@ -646,10 +642,7 @@ function ScreenBackground({ decorative: decorativeProp = true, crown = 'none' }:
   // immediately instead of fading up into it every time the app opens.
   const tint = useSharedValue(intensity);
 
-  // `still` folds `reduceEffects` in beside `reducedMotion` (2026-09-01). The orb layers are not
-  // mounted at all when `reduceEffects` is on, so every `withTiming` below was animating an
-  // opacity that drove nothing — and on a tab change that is two of them, per swipe, forever.
-  const still = reducedMotion || reduceEffects;
+  const still = reducedMotion;
 
   useEffect(() => {
     tint.value = still
@@ -787,7 +780,7 @@ function ScreenBackground({ decorative: decorativeProp = true, crown = 'none' }:
           `zIndex: -1`: the neutral pair underneath, growth on top, because growth is the thing
           the user earned and stays the top note. There is no per-tab hue layer any more
           (2026-09-27) — one colour on every screen. */}
-      {reduceEffects || !decorative ? null : (
+      {!decorative ? null : (
         <>
           {/* ⚠️ **Three of these five canvases used to mount unconditionally and draw NOTHING
               (2026-09-07).** Each `OrbCanvas` is a full-screen `<Svg>` with gradient-filled

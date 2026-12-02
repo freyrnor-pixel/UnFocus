@@ -42,7 +42,6 @@ import { useSettingsStore } from '@/store/useSettingsStore';
  * the bundle outright ("expo-router is no longer compatible with react-navigation").
  */
 export function useCalendarEvents(date: string, focused: boolean): DeviceCalendarEvent[] {
-  const enabled = useSettingsStore((s) => s.featureDayLog);
   const calendarIds = useSettingsStore((s) => s.dayLogCalendarIds);
   const [events, setEvents] = useState<DeviceCalendarEvent[]>([]);
   // At most one permission request per mount. The module refuses to re-prompt across
@@ -56,10 +55,6 @@ export function useCalendarEvents(date: string, focused: boolean): DeviceCalenda
     // native call returns, and setting state on a gone component is a warning nobody
     // can action.
     (async () => {
-      if (!enabled) {
-        if (!cancelled) setEvents([]);
-        return;
-      }
       if (!askedRef.current) {
         askedRef.current = true;
         // The contextual ask — the one and only time. A decline lands here as `false`
@@ -77,7 +72,7 @@ export function useCalendarEvents(date: string, focused: boolean): DeviceCalenda
     return () => {
       cancelled = true;
     };
-  }, [focused, enabled, date, calendarIds]);
+  }, [focused, date, calendarIds]);
 
   return events;
 }
