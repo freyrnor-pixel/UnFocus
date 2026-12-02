@@ -76,7 +76,6 @@
  *                   ("Food") is kept only as the tab label source.
  *       automations → Settings → Varsler tab "Automatisering" link (app/settings.tsx)
  *       budget    → app/(tabs)/shopping.tsx done-flow header link
- *       shared    → app/share-modal.tsx "Done" + app/scan.tsx QR-scan result
  *       scan      → app/(tabs)/shopping.tsx header "Scan" button (see above)
  *       settings  → home screen header gear (and goToSite(..., '/settings') callers)
  *   - **goToSite() invariant (post-pager-migration):** a route in TAB_ROUTE_NAME is one
@@ -103,7 +102,6 @@ export type SiteRoute =
   | '/notes'
   | '/scan'
   | '/budget'
-  | '/shared'
   | '/automations'
   | '/settings';
 

@@ -11,7 +11,7 @@
  *   Imports → none
  *   Used by → components/PlanTaskCard.tsx's callers (Metro resolves this over
  *             lib/deviceCalendar.ts on web), same `.web` sibling pattern as
- *             lib/taskCalendar.web.ts and lib/lanTransport.web.ts
+ *             lib/taskCalendar.web.ts
  *   Data    → none
  */
 export type DeviceCalendarEvent = {

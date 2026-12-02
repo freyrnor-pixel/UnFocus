@@ -166,7 +166,7 @@
  *             saveAutoBackup/chooseAutoBackupLocation), lib/aiSetupGuide
  *             (exportAiSetupGuide/exportAiSetupGuideToDevice/pickAndParseAiSetupFile),
  *             lib/aiSetupApply (previewAiSetupConfig/applyAiSetupConfig), lib/feedbackMail, lib/exactAlarmSettings (Android "Alarms & reminders" hint),
- *             lib/haptics, lib/i18n, lib/notifications, lib/reminders, lib/syncService
+ *             lib/haptics, lib/i18n, lib/notifications, lib/reminders
  *             (the Freyr-mode toggle re-syncs after seeding/unseeding today's tasks + shopping),
  *             lib/medicineNotifications (registerMedicineCategory — relabels the medicine
  *             notification's Taken button on a language change),
@@ -266,17 +266,9 @@
  *     per-week ShoppingList rows (store/useShoppingListStore.ts, auto-rolling by date), so there
  *     is no equivalent "reset the current weekly list" store action to bind to; lib/seedTestData.ts
  *     also does not exist in this repo. Flagged in PROGRESS_LOG rather than inventing either.
- *   - LAN live sync (Decision 038 app integration): this screen only owns the entry-point card
- *     (description + link) on the Advanced tab — the sync toggle, QR pairing wizard, and paired-
- *     devices list all live on app/pair-device.tsx. syncAvailable (lib/syncService's
- *     isSyncAvailable()) gates whether the card shows the link or an "unavailable" note, since
- *     the native transport modules aren't linked outside a real build.
- *   - **Device features card (2026-07-17)**: four toggles (voice/contacts/location/calendar)
- *     for the reserve-only native surface — all default off, so components/TaskCard.tsx's
- *     mic/contact/location blocks (was app/task-form.tsx's, retired 2026-07-23) stay hidden
- *     and calendar mirroring stays inert until a user opts in here. The other three toggles
- *     were previously unreachable (fully wired in
- *     useSettingsStore but no UI anywhere) — this card is what makes them reachable.
+ *   - LAN live sync and its pairing screen were removed 2026-12-02 (single-user app).
+ *   - Device features: calendar sync is the one switch left; voice, contacts and location are
+ *     retired (RETIRED_SETTINGS) and each asks the OS for permission on first use instead.
  *   - **Card spacing (2026-07-21)**: `baseStyles.content`'s gap dropped from `Spacing.xl` (32,
  *     Decision 043 rule 2) to `Spacing.lg` (24) — it read as too much dead air between cards
  *     vs. every other screen's `Spacing.md`/`lg` content gap, per direct feedback.
@@ -386,7 +378,6 @@ import { exportBackup, exportBackupToDevice, pickAndParseBackup, restoreBackup, 
 import { exportAiSetupGuide, exportAiSetupGuideToDevice, pickAndParseAiSetupFile, AiSetupConfig } from '@/lib/aiSetupGuide';
 import { previewAiSetupConfig, applyAiSetupConfig } from '@/lib/aiSetupApply';
 import AiSetupPreviewModal from '@/components/AiSetupPreviewModal';
-import { isSyncAvailable } from '@/lib/syncService';
 import { buildFeedbackMailUrl } from '@/lib/feedbackMail';
 import { useT, getTranslations } from '@/lib/i18n';
 import { useAppTheme, useScaledStyles } from '@/lib/useAppTheme';
@@ -580,7 +571,6 @@ export default function SettingsScreen() {
   const feedbackNoteCount = useFeedbackStore((s) => s.notes.length);
   const clearFeedbackNotes = useFeedbackStore((s) => s.clearAll);
   const monthlyReset = useShoppingStore((s) => s.monthlyReset);
-  const syncAvailable = isSyncAvailable();
 
   /**
    * Deep link into a particular setting (2026-08-14).
@@ -1565,7 +1555,7 @@ export default function SettingsScreen() {
                 />
               </Surface>
             </View>
-            {/* PEOPLE/FAMILY + PAIRED DEVICES — one panel, and it renders nothing at all while
+            {/* PEOPLE/FAMILY — one panel, and it renders nothing at all while
                 SHARING_VISIBLE is false (2026-08-05, lib/sharingVisibility.ts). Tags used to be
                 the panel's middle card, which meant that with sharing hidden the app drew a
                 wrapper panel around one lone accordion; it is its own card below now, and this
@@ -1662,21 +1652,6 @@ export default function SettingsScreen() {
                       </View>
                     </>
                   )}
-                </DisclosureRow>
-
-                {/* LAN live sync (Decision 038) — the toggle, QR pairing wizard and
-                    paired-device list all live on app/pair-device.tsx; this is just the entry
-                    point. syncAvailable (lib/syncService's isSyncAvailable()) only changes the
-                    copy — the link always shows, since the native transport isn't linked
-                    outside a build. Live sync itself is NOT disabled while sharing is hidden:
-                    an already-paired device keeps syncing, it just has no management screen. */}
-                <DisclosureRow title={t.peers.title} accentColor={theme.accent} rounded>
-                  <Text style={[styles.descText, { color: theme.textMuted, marginTop: 0, marginBottom: Spacing.sm }]}>
-                    {syncAvailable ? t.peers.settingsCardDesc : t.peers.syncUnavailable}
-                  </Text>
-                  <PressableScale style={styles.dangerBtn} onPress={() => router.push('/pair-device')} scaleTo={0.97}>
-                    <Text style={[styles.dangerBtnText, { color: theme.accent }]}>{t.peers.manageLink}</Text>
-                  </PressableScale>
                 </DisclosureRow>
               </Surface>
             </View>

@@ -5,10 +5,9 @@
  * Hjem draws:
  *   1. Energy (`homeEnergy`, components/EnergyMeter.tsx) — a registry card since 2026-10-11, absent
  *      when `settings.energySystemEnabled` is off.
- *   2. Shared card (components/HomeSharedCard.tsx) — only when something has arrived.
- *   3. I dag (`homeToday`, components/PlanTaskCard.tsx) and Notater (`homeNotes`) — registry
+ *   2. I dag (`homeToday`, components/PlanTaskCard.tsx) and Notater (`homeNotes`) — registry
  *      cards, ordered/hidden through `settings.cardOrder` + `settings.hiddenCards`.
- *   4. The lifetime "N small things" line.
+ *   3. The lifetime "N small things" line.
  *
  * ⚠️ **The Handleliste preview is GONE (2026-10-11)**, with `components/HomeShoppingCard.tsx` and
  * the flight/pager/pace plumbing that only it used. Shopping is done on the Handle tab, whose list
@@ -19,15 +18,12 @@
  *   Imports → components/ScreenScaffold, components/EnergyMeter (the fixed Energy strip, gated
  *             on settings.energySystemEnabled), components/HabitsSurface.tsx, components/HomeNotesCard,
  *             components/HealthSurface.tsx, components/MedicineSurface.tsx (each self-contained — they read their own stores and
- *             own their own useCardExpand), components/HomeSharedCard (gated on
- *             settings.featureSharing + SHARING_VISIBLE), components/ManageCardsSheet,
+ *             own their own useCardExpand), components/ManageCardsSheet,
  *             components/DebugNoteAnchor, components/TourTarget, components/PressableScale,
  *             constants/theme, lib/i18n, lib/useAppTheme, lib/haptics, lib/useCardOrder,
- *             lib/sharingVisibility,
- *             store/useSettingsStore, store/useSharedStore
- *   Used by → Expo Router route "/" — one of 3 co-mounted pager tabs under app/(tabs)/_layout.tsx
- *   Data    → reads useSharedStore (incoming shared tasks/shopping, for the self-hide check) and
- *             a handful of useSettingsStore fields; writes only settings.collapsedCards (unfolds
+ *             store/useSettingsStore
+ *   Used by → Expo Router route "/" — one of 5 co-mounted pager tabs under app/(tabs)/_layout.tsx
+ *   Data    → reads a handful of useSettingsStore fields; writes only settings.collapsedCards (unfolds
  *             Whenever when a quick-add's "More options" sends a new task there)
  *             else. The three preview cards own all their own reads and writes — nothing is
  *             threaded down as props any more.
@@ -98,7 +94,6 @@ import EnergyMeter from '@/components/EnergyMeter';
 import { countRender } from '@/lib/perfTrace';
 import PlanTaskCard from '@/components/PlanTaskCard';
 import HomeNotesCard from '@/components/HomeNotesCard';
-import HomeSharedCard from '@/components/HomeSharedCard';
 import ManageCardsSheet from '@/components/ManageCardsSheet';
 import { CardTabs, TAB_EXCLUDE } from '@/components/Card';
 import DebugNoteAnchor from '@/components/DebugNoteAnchor';
@@ -115,16 +110,12 @@ import { useNowMinutes } from '@/lib/useNowMinutes';
 import { DayEntry } from '@/lib/dayLog';
 
 import { Task, Recurring, useTaskStore } from '@/store/useTaskStore';
-import { SharedShoppingItem, SharedTask, useSharedStore } from '@/store/useSharedStore';
 import { useMomentsStore } from '@/store/useMomentsStore';
 import { useSettingsStore } from '@/store/useSettingsStore';
 import { isCollapsed, withCollapsed } from '@/lib/collapsedCards';
-import { SHARING_VISIBLE } from '@/lib/sharingVisibility';
 import type { CardKey } from '@/lib/cardRegistry';
 import { useOrderedCards } from '@/lib/useCardOrder';
 
-// HomeSharedCard is a separate, automatic/data-driven inbox rather than a discretionary card,
-// which is why it is not in lib/cardRegistry.ts and cannot be hidden or moved.
 export default function HomeScreen() {
   // ⚠️ **Temporary instrument (2026-09-10), paired with the one in components/EnergyMeter.tsx.**
   // Two counters answer a question one cannot: if Home and the Energy card tick at the SAME
@@ -152,28 +143,8 @@ export default function HomeScreen() {
   const [todoState, setTodoState] = useCardState('homeTodo');
 
 
-  // Mirrors HomeSharedCard's own self-hide check exactly — needed here too so this
-  // screen doesn't mount an empty `section` wrapper (marginTop: Spacing.xl) around a
-  // card that renders nothing, which was doubling the gap to the next card below it
-  // whenever nothing was incoming (the common case).
-  const sharedTasks = useSharedStore((s) => s.tasks);
-  const sharedShoppingItems = useSharedStore((s) => s.shoppingItems);
-  // Sharing is the one opt-in left that affects Home (Settings → Advanced → Features),
-  // off on a fresh install — it hides the incoming-shares card below. Data is never
-  // touched: turning it back on brings the card straight back. Declared up here rather
-  // than with the other settings selectors below because hasIncomingShared needs it.
-  // Scan & receipts used to gate the spend-vs-budget pace line the same way, but is now
-  // always on (2026-07-25 defaults revision) — see the `pace` prop further down.
-  // Sharing is hidden wholesale while the single-user basics are reworked (2026-08-05) —
-  // see lib/sharingVisibility.ts. The setting is still read so nothing else changes shape.
-  const featureSharing = useSettingsStore((s) => s.featureSharing) && SHARING_VISIBLE;
   // Energy is a real toggle again (2026-07-31) — gates the meter below.
   const energySystemEnabled = useSettingsStore((s) => s.energySystemEnabled);
-
-  const hasIncomingShared =
-    featureSharing &&
-    (sharedTasks.some((x: SharedTask) => x.direction === 'in' && !x.done) ||
-      sharedShoppingItems.some((i: SharedShoppingItem) => i.direction === 'in' && !i.done));
 
   // Field selectors, NOT a whole-store subscription: `const settings = useSettingsStore()`
   // subscribed Home to every settings field, so any unrelated settings change (dark mode,
@@ -436,18 +407,6 @@ export default function HomeScreen() {
               nothing: both are in app/settings.tsx's `NOTIF_SWITCHES`, which is the inventory,
               and the Settings copies additionally ask for the OS permission through
               `applyAndSync` — which these two hand-rolled ones only half did. */}
-
-          {/* Shared preview — HomeSharedCard (incoming shared tasks + shopping). Self-hides
-              when nothing is incoming — gated here too (not just inside HomeSharedCard) so no
-              empty `section`-margin wrapper is mounted in that case (see hasIncomingShared
-              above). Hidden in Focus mode (an input/triage surface). Sits outside the
-              hold-to-manage stack below — it's automatic/data-driven, not a discretionary
-              card (Decision: home preview card management, 2026-07-19). */}
-          {hasIncomingShared && (
-            <DebugNoteAnchor id="home.sharedPreview" label="Home — Shared preview" style={styles.section}>
-              <HomeSharedCard />
-            </DebugNoteAnchor>
-          )}
 
           {/* Today/Notes/Shopping previews — order from settings.cardOrder, visibility from
               settings.hiddenCards, both through the one "Manage cards" header control. The

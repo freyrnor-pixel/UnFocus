@@ -12,7 +12,7 @@
  * migration for why that is a column and not a join table.
  *
  * Connections:
- *   Imports → lib/db, lib/dataAccess, lib/id, lib/tags, lib/liveSync, lib/syncService,
+ *   Imports → lib/db, lib/dataAccess, lib/id, lib/tags, lib/liveSync,
  *             lib/syncRow (syncRow — the shared stamp+broadcast pair),
  *             store/useSettingsStore (deviceId), store/useTaskStore (link cleanup on
  *             remove — call-time only, never at module-eval time)
@@ -60,7 +60,6 @@ import {
 import { generateId } from '@/lib/id';
 import { findTagByName, normalizeTagName, parseTagIds, serializeTagIds } from '@/lib/tags';
 import { softDelete } from '@/lib/liveSync';
-import { broadcastRow } from '@/lib/syncService';
 import { syncRow, syncRows } from '@/lib/syncRow';
 import { useSettingsStore } from '@/store/useSettingsStore';
 // Link cleanup only, used inside remove() at call time — never at module-eval time.
@@ -173,7 +172,6 @@ export const useTagStore = create<TagStore>((set, get) => ({
       }
     });
     set((s) => ({ tags: s.tags.filter((t) => t.id !== id) }));
-    broadcastRow('tags', id);
     // Mirror the column change into the task store's in-memory state, and push each
     // rewritten task to peers — see the edit note on why the tombstone alone isn't enough.
     useTaskStore.getState().clearTag(id);

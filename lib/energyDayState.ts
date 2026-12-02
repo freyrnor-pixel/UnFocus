@@ -8,7 +8,7 @@
  *
  * **It is deliberately device-local and never synced.** A pause is a private moment, and a
  * pin is "this is the one thing I'm doing right now"; neither belongs on a partner's phone
- * in People/family mode. `app_meta` is not in lib/syncService.ts's `SyncTable` union and
+ * in People/family mode. `app_meta` is not in lib/liveSync.ts's `SyncTable` union and
  * must never be added to it (lib/__tests__/liveSync.test.ts guards that).
  *
  * **The app never looks back at any of this.** Nothing counts how often "I'm good" was
@@ -28,7 +28,7 @@
  *             table lib/viewSnapshot.ts and store/useCatalogStore.ts use). No new table.
  *
  * Edit notes:
- *   - **Do not add `app_meta` to lib/syncService.ts's `SyncTable`.** See above — two people
+ *   - **Do not add `app_meta` to lib/liveSync.ts's `SyncTable`.** See above — two people
  *     on two phones would pause and pin each other's days.
  *   - A missing/corrupt row means DEFAULT_DAY_STATE: not shown yet, not paused, nothing
  *     pinned. Failing that way round is what makes a bad read harmless — the worst case is

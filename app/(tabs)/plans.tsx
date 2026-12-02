@@ -11,7 +11,7 @@
  *
  * Connections:
  *   Imports → components/ScreenScaffold, components/TodoSurface, components/ConfirmationBanner,
- *             lib/cardLayout.ts, lib/i18n, lib/useAppTheme, store/useSettingsStore
+ *             lib/cardLayout.ts, lib/i18n, lib/useAppTheme, store/useTaskStore
  *   Used by → Expo Router route "/plans" — one of 3 co-mounted pager tabs under
  *             app/(tabs)/_layout.tsx; reached from "I dag" via components/PlanTaskCard.tsx's
  *             header link (which now switches the pager tab rather than pushing)
@@ -37,16 +37,11 @@ import ConfirmationBanner from '@/components/ConfirmationBanner';
 import ManageCardsSheet from '@/components/ManageCardsSheet';
 import TourTarget from '@/components/TourTarget';
 import { useT } from '@/lib/i18n';
-import { useRouter } from 'expo-router';
-import { useSettingsStore } from '@/store/useSettingsStore';
-import { SHARING_VISIBLE } from '@/lib/sharingVisibility';
 import { useTaskStore } from '@/store/useTaskStore';
 import { Spacing } from '@/constants/theme';
 
 export default function TasksScreen() {
-  const router = useRouter();
   const t = useT();
-  const featureSharing = useSettingsStore((s) => s.featureSharing) && SHARING_VISIBLE;
   const setTasksDated = useTaskStore((s) => s.setTasksDated);
   const [manageCardsOpen, setManageCardsOpen] = useState(false);
 
@@ -73,8 +68,6 @@ export default function TasksScreen() {
         bottomNav={false}
         pagerFloatingNav
         ownBackground={false}
-        onSharePress={featureSharing ? () => router.push('/share-modal?kind=t') : undefined}
-       
         onManageCardsPress={() => setManageCardsOpen(true)}
       >
         <View style={styles.content}>

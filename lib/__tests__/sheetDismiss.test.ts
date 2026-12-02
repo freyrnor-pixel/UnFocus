@@ -45,7 +45,8 @@ describe('every sheet dismiss pill is an announced button', () => {
     // look" header button (maintainer: *"remove the one for how things look"*). It is also the
     // sheet this rule was FOUND on — it was the model components/ManageCardsSheet.tsx was copied
     // from, and both had the gap — so the floor drops rather than the rule.
-    expect(files.length).toBeGreaterThanOrEqual(7);
+    // 7 → 5 on 2026-12-02: app/share-modal.tsx and app/shared.tsx left with QR sharing.
+    expect(files.length).toBeGreaterThanOrEqual(5);
   });
 
   it.each(files)('%s declares accessibilityRole on every doneBtn pressable', (file) => {

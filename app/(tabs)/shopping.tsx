@@ -94,10 +94,7 @@
  *             components/ListSettingsSheet, components/MonthlyResetSummaryModal,
  *             components/MonthlyResetReviewSheet,
  *             components/MonthlyTableRow, components/SavedListsModal, components/SavedListsSection,
- *             components/ScreenScaffold, components/SharedRequestsSection (gated on
- *             settings.featureSharing — the only opt-in left on this screen; the
- *             Food/Catalogue row, scan icon, Budget pill and spend-pace line are all
- *             unconditional as of the 2026-07-25 defaults revision),
+ *             components/ScreenScaffold,
  *             components/ShoppingFilterBar, components/ShoppingRow (+ CHECKED_OPACITY — empty week rails),
  *              (holds the screen awake while the in-store chip
  *             layout is showing — mounted here, once, as a sibling of ScreenScaffold; it
@@ -389,8 +386,7 @@
  *     sticky summary row that used to read it is gone). Falls back to the first list when
  *     nothing is explicitly focused yet or the focused list was deleted. WeekListCard's own
  *     compact progress line (non-focused lists only) calls `onFocus` to switch it.
- *   - **A2-4 body order**: SharedRequestsSection →
- *     per-list WeekListCards (each carrying its own collapsed
+ *   - **A2-4 body order**: per-list WeekListCards (each carrying its own collapsed
  *     "Bought this week" history — see WeekListCard.tsx) → "create new list" card. Monthly
  *     reset is a manual action in the sticky bar's overflow menu, not an automatic
  *     mount-time effect — see the store-stub note below.
@@ -441,7 +437,7 @@
  *     `onSharePress` (site-tier header controls), pushing `/share-modal?kind=s` — see
  *     docs/archive/SCREEN_FUNCTIONS_AUDIT.md finding C1. Plans got the same `onSharePress` wiring
  *     (`kind=t`) on 2026-07-28 once share-modal grew a "Send as text" export
- *     (`lib/shareText.ts`) alongside its QR code; Plans' per-task "Shared out" switch
+ *     (``) alongside its QR code; Plans' per-task "Shared out" switch
  *     (`components/TaskCard.tsx`) is unrelated — that still writes directly to
  *     `useSharedStore` without going through share-modal at all.
  *   - **Scan header button (2026-07-23, audit findings E2/F1)**: `onScanPress` (same
@@ -522,7 +518,6 @@ import { useSettingsStore } from '@/store/useSettingsStore';
 import type { CardKey } from '@/lib/cardRegistry';
 import { useOrderedCards } from '@/lib/useCardOrder';
 import { useIsCardHidden } from '@/lib/useHiddenCard';
-import { SHARING_VISIBLE } from '@/lib/sharingVisibility';
 import { useReceiptStore } from '@/store/useReceiptStore';
 import { useAutomationStore } from '@/store/useAutomationStore';
 import ShoppingRow, { CHECKED_OPACITY } from '@/components/ShoppingRow';
@@ -537,7 +532,6 @@ import AddDishSheet, { AddDishTarget } from '@/components/AddDishSheet';
 import UpdateSheet from '@/components/UpdateSheet';
 import MonthlyResetSummaryModal from '@/components/MonthlyResetSummaryModal';
 import MonthlyResetReviewSheet from '@/components/MonthlyResetReviewSheet';
-import SharedRequestsSection from '@/components/SharedRequestsSection';
 import ConfirmationBanner from '@/components/ConfirmationBanner';
 import { confirmDestructive, showAppModal } from '@/components/AppModal';
 import Surface from '@/components/Surface';
@@ -901,7 +895,6 @@ export default function ShoppingScreen() {
   // columns" note — so their call sites below no longer read a flag at all.
   // Sharing is hidden wholesale while the single-user basics are reworked (2026-08-05) —
   // see lib/sharingVisibility.ts. The setting is still read so nothing else changes shape.
-  const featureSharing = useSettingsStore((s) => s.featureSharing) && SHARING_VISIBLE;
 
   // Archived (`archivedAt` set) is excluded from the active weekly view, same as a template —
   // a DIFFERENT question from `isTemplate` (a reusable blueprint), see
@@ -1854,11 +1847,6 @@ export default function ShoppingScreen() {
     setConfirm(t.listSavedAsTemplateToast);
   }
 
-  // Screen intro chrome, above the card stack. This is down to ONE conditional row: the
-  // incoming shared-shopping requests section, opt-in via `settings.featureSharing` (off for
-  // fresh installs). Anything already received stays in the store and reappears untouched if
-  // sharing is turned back on.
-  //
   // ⚠️ **The guided tour's Shopping target is NOT here any more (2026-09-09), and the way it
   // stopped being here is the bug worth remembering.** `tour.shopping.list` used to wrap this
   // block, back when the block held a first-run explainer banner (2026-07-26) and later a
@@ -1874,7 +1862,6 @@ export default function ShoppingScreen() {
   // the step's copy is about and is drawn whether or not the lists are empty. TourSpotlight
   // additionally no longer stalls on a target it cannot measure. Don't move a `TourTarget` onto
   // a block whose contents are all conditional.
-  const shoppingIntro = featureSharing ? <SharedRequestsSection kind="shopping" /> : null;
 
   // Food and Catalogue moved off the sticky tab row to button-launched sub-screens
   // (UX audit F1, 2026-07-23) — Weekly/Monthly are the two things a user opens
@@ -2913,12 +2900,11 @@ export default function ShoppingScreen() {
 
   return (
     <>
-    <ScreenScaffold title={t.shoppingTitle} tier="site" screenKey="shopping" bottomNav={false} pagerFloatingNav ownBackground={false} onSharePress={featureSharing ? () => router.push('/share-modal?kind=s') : undefined} onScanPress={() => router.push({ pathname: '/scan', params: { target: 'catalogue' } })} onManageCardsPress={() => setManageCardsOpen(true)} editMode={{ active: editing, onToggle: () => { selection(); setEditing((v) => !v); } }} onScroll={handleScreenScroll}>
+    <ScreenScaffold title={t.shoppingTitle} tier="site" screenKey="shopping" bottomNav={false} pagerFloatingNav ownBackground={false} onScanPress={() => router.push({ pathname: '/scan', params: { target: 'catalogue' } })} onManageCardsPress={() => setManageCardsOpen(true)} editMode={{ active: editing, onToggle: () => { selection(); setEditing((v) => !v); } }} onScroll={handleScreenScroll}>
       <EditModeContext.Provider value={editing}>
       {/* Debug notes: one anchor for the whole list region. Don't also wrap the inner
           cards/rows — one DebugNoteAnchor per region (no nesting). */}
       <DebugNoteAnchor id="shopping.list" label="Shopping — List" style={styles.content}>
-          {shoppingIntro}
 
           {/* ⚠️ **Order is `lists → monthly → dishes → catalogue` as of 2026-09-07**, matching
               the four-peer-card Handle mockup — see cardRegistry.ts's note at the top of the

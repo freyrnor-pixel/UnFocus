@@ -13,8 +13,8 @@
  * habitNotificationsEnabled gates all habit reminders.
  * childMode/childModePasswordSet are Decision 038c FLAGS only — the parent password
  * itself lives in expo-secure-store (lib/childLock, deleted 2026-10-11 unused), never in this row. deviceId is
- * this install's stable identity for LAN live-sync (self-healed on load() if empty);
- * lanSyncEnabled gates whether lib/syncService's transport runs (Decision 038 wiring).
+ * this install's stable identity, stamped on tracked rows (self-healed on load() if empty);
+ * lanSyncEnabled is inert since the LAN transport was removed (2026-12-02).
  * freyrModeEnabled/freyrSeedIds back the Additional-modes-tab "Freyr-mode" toggle —
  * see lib/freyrModeSeed.ts for the seed/unseed logic; freyrSeedIds is a JSON blob,
  * not read/written by anything in this file beyond passthrough.
@@ -60,7 +60,7 @@
  *
  * Connections:
  *   Imports → lib/dataAccess, lib/id, lib/medicineSchedule (TrayTimes + its normalizer/defaults), constants/theme (AspectRatioKey)
- *   Used by → app/_layout.tsx, app/budget.tsx, app/habit-form.tsx, app/(tabs)/health.tsx, app/(tabs)/habits.tsx, app/(tabs)/index.tsx, app/medicine-form.tsx, app/onboarding/* app/pair-device.tsx, app/scan.tsx, app/settings.tsx, app/share-modal.tsx, app/shared.tsx, components/TaskCard.tsx, components/CardHintLine.tsx, components/MedicineSurface.tsx, components/PhotoFrame.tsx, components/SharedRequestsSection.tsx, lib/i18n.ts, lib/reminders.ts, lib/syncService.ts, lib/taskCalendar.ts (deviceCalendarId cache), lib/useAppTheme.ts, store/useAutomationStore.ts, store/useHabitStore.ts, store/useMedicineStore.ts, store/useShoppingStore.ts, store/useTaskStore.ts
+ *   Used by → app/_layout.tsx, app/budget.tsx, app/habit-form.tsx, app/(tabs)/health.tsx, app/(tabs)/habits.tsx, app/(tabs)/index.tsx, app/medicine-form.tsx, app/onboarding/* app/scan.tsx, app/settings.tsx, components/TaskCard.tsx, components/CardHintLine.tsx, components/MedicineSurface.tsx, components/PhotoFrame.tsx, lib/i18n.ts, lib/reminders.ts, lib/taskCalendar.ts (deviceCalendarId cache), lib/useAppTheme.ts, store/useAutomationStore.ts, store/useHabitStore.ts, store/useMedicineStore.ts, store/useShoppingStore.ts, store/useTaskStore.ts
  *   Data    → defines a Zustand store; owns the single-row SQLite table settings (id = 1)
  *
  * Edit notes:
@@ -442,9 +442,9 @@ export type Settings = {
   // (lib/childLock.ts, deleted 2026-10-11 unused), never in this row.
   childMode: boolean;
   childModePasswordSet: boolean;
-  // LAN live-sync (Decision 038 app integration). deviceId is this install's stable
-  // identity (self-healed by load() if empty — see below); lanSyncEnabled gates
-  // whether lib/syncService's transport runs.
+  // deviceId is this install's stable identity, stamped on tracked rows (self-healed by
+  // load() if empty — see below). lanSyncEnabled is inert: the LAN transport was removed
+  // 2026-12-02; the column stays (never-drop-columns rule).
   deviceId: string;
   lanSyncEnabled: boolean;
   // Auto-backup to a persistent, user-visible location, updated on every change

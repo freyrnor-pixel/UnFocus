@@ -79,7 +79,6 @@ import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react'
 import { StyleSheet, Text, View } from 'react-native';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import DebugNoteAnchor from '@/components/DebugNoteAnchor';
-import SharedTasksSection from '@/components/SharedTasksSection';
 import SectionRail from '@/components/SectionRail';
 import Card, { CardTabs } from '@/components/Card';
 import SectionCard from '@/components/SectionCard';
@@ -621,7 +620,6 @@ export default function TodoSurface({ section, onDayReset }: Props) {
   const people = usePeopleStore((s) => s.people);
   const showPeople = peopleModeEnabled && people.length > 1;
   const allTags = useTagStore((s) => s.tags);
-  const featureSharing = useSettingsStore((s) => s.featureSharing) && SHARING_VISIBLE;
   const energySystemEnabled = useSettingsStore((s) => s.energySystemEnabled);
   const featureGoals = useSettingsStore((s) => s.featureGoals);
 
@@ -823,15 +821,14 @@ export default function TodoSurface({ section, onDayReset }: Props) {
   const wheneverAll = useMemo(
     () =>
       tasks
-        .filter((tk) => !tk.hasStartDate && tk.recurring === 'none' && !tk.sharedOut && matchFilters(tk))
+        .filter((tk) => !tk.hasStartDate && tk.recurring === 'none' && matchFilters(tk))
         .sort((a, b) => a.sortOrder - b.sortOrder),
     [tasks, matchFilters]
   );
   const recurringAll = useMemo(
-    () => tasks.filter((tk) => tk.recurring !== 'none' && !tk.sharedOut && matchFilters(tk)),
+    () => tasks.filter((tk) => tk.recurring !== 'none' && matchFilters(tk)),
     [tasks, matchFilters]
   );
-  const sharedOutAll = useMemo(() => tasks.filter((tk) => tk.sharedOut && matchFilters(tk)), [tasks, matchFilters]);
 
   const energyPause = useEnergyPause();
 
@@ -937,7 +934,7 @@ export default function TodoSurface({ section, onDayReset }: Props) {
     const byDate = new Map<string, Task[]>();
     for (const d of calDates) byDate.set(d, []);
     for (const tk of tasks) {
-      if (!tk.hasStartDate || tk.recurring !== 'none' || tk.sharedOut) continue;
+      if (!tk.hasStartDate || tk.recurring !== 'none') continue;
       if (!calDateSet.has(tk.date) || !matchFilters(tk)) continue;
       byDate.get(tk.date)!.push(tk);
     }
@@ -1271,7 +1268,6 @@ export default function TodoSurface({ section, onDayReset }: Props) {
                 <TaskCard
                   task={tk}
                   showDelete
-                  showShareOut
                   autoExpand={tk.id === expandTaskId}
                   onToggleDone={handleToggleDone}
                   onExpandedChange={(open) => setEditorOpen(tk.id, open)}
@@ -1602,7 +1598,6 @@ export default function TodoSurface({ section, onDayReset }: Props) {
                   key={tk.id}
                   task={tk}
                   showDelete
-                  showShareOut
                   autoExpand={tk.id === expandTaskId}
                   onToggleDone={handleToggleDone}
                 />
@@ -1792,7 +1787,6 @@ export default function TodoSurface({ section, onDayReset }: Props) {
         {cardOrder.map((id) => (cardNodes[id] ? <React.Fragment key={id}>{cardNodes[id]}</React.Fragment> : null))}
       </CardTabs>
 
-      {full && featureSharing && <SharedTasksSection sentTasks={sharedOutAll} onToggleDone={handleToggleDone} />}
 
     </View>
   );

@@ -22,8 +22,7 @@
  * Connections:
  *   Imports → constants/theme, lib/useAppTheme, components/CardAccent (CardAccentBadge)
  *   Used by → app/(tabs)/plans.tsx, app/(tabs)/habits.tsx (via SectionCard), app/(tabs)/shopping.tsx
- *             (both tiers — the two group headers and the four week sub-headers),
- *             components/SharedTasksSection.tsx
+ *             (both tiers — the two group headers and the four week sub-headers)
  *   Data    → none — presentational
  *
  * Edit notes:

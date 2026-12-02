@@ -17,12 +17,11 @@
  *             lib/taskRecurrence (taskOccursOn — re-exported here for existing callers/tests),
  *             lib/taskReset (the state-based reset — recurringResetPatch/notTodayDate/
  *             canPostpone/isWashedAway, all pure),
- *             lib/taskCalendar (reserve-only calendar mirroring), lib/liveSync, lib/syncService,
+ *             lib/taskCalendar (reserve-only calendar mirroring), lib/liveSync,
  *             lib/widgets/sync (scheduleWidgetSync — debounced widget/notification refresh on
  *             add/update/remove/clearAll, so live widgets don't wait for foreground/background),
  *             store/useAutomationStore, store/useSettingsStore (also lifetimeCompletedTasks,
  *             incremented/decremented here — see Edit notes),
- *             store/useSharedStore (setSharedOut emits an outgoing shared_tasks row),
  *             store/useGoalStore (registerProgress on toggle-to-done when a task has a goalId)
  *   Used by → components/PlanTaskCard.tsx (Task type), components/DraggableTaskRow.tsx (Task type),
  *             components/TaskCard.tsx (the one task editor — components/TaskCard.tsx retired
@@ -45,14 +44,9 @@
  *             there on remove
  *
  * Edit notes:
- *   - **LAN live-sync wiring (Decision 038, app integration) — WIRED.** `add`/`update`
- *     stamp the row via lib/liveSync's touchRow then lib/syncService's broadcastRow —
- *     as one call, lib/syncRow.ts's `syncRow`, which `syncTaskRow` below wraps;
- *     `remove` soft-deletes (tombstone) instead of a hard DELETE so a peer sees the
- *     delete instead of a stale copy reviving it. `load()` filters `deleted_at IS
- *     NULL`. `clearAll()` (bulk local reset) is deliberately NOT broadcast — see its
- *     own comment. Both no-op safely when sync isn't running (broadcastRow) or a
- *     peer isn't connected.
+ *   - **Row stamps.** `add`/`update` stamp the row via lib/syncRow.ts's `syncRow` (which
+ *     `syncTaskRow` below wraps); `remove` soft-deletes (tombstone) instead of a hard DELETE.
+ *     `load()` filters `deleted_at IS NULL`. (The LAN broadcast was removed 2026-12-02.)
  *   - ⚠️ **`remove()` also nulls SOMEONE ELSE'S `follows_task_id`, and that row needs the pair
  *     as well.** `setFollower()` has stamped both ends of that link since it was written;
  *     `remove()` nulled the same synced column with raw SQL and told nobody, so a peer kept a
@@ -201,13 +195,11 @@ import { sanitizeRotationMode, type RotationMode } from '@/lib/taskRotation';
 import { sanitizeCardType, isCompletable, type CardType } from '@/lib/cardType';
 import { useAutomationStore } from '@/store/useAutomationStore';
 import { useSettingsStore } from '@/store/useSettingsStore';
-import { useSharedStore } from '@/store/useSharedStore';
 import { useGoalStore } from '@/store/useGoalStore';
 import { cancelTaskNotification } from '@/lib/notifications';
 import { syncTaskNotification as scheduleTaskReminder, usesNextOccurrenceReminder } from '@/lib/taskNotifications';
 import { syncTaskCalendarEvent, cancelTaskCalendarEvent } from '@/lib/taskCalendar';
 import { softDelete } from '@/lib/liveSync';
-import { broadcastRow } from '@/lib/syncService';
 import { syncRow, syncRows } from '@/lib/syncRow';
 import { scheduleWidgetSync } from '@/lib/widgets/sync';
 import { retainKnownIds } from '@/lib/reorder';
@@ -461,7 +453,6 @@ type TaskStore = {
   /** Per-weekday occurrences for the 7 days from `weekStartDate` (Mon), excluding undated Whenever tasks. */
   tasksForWeek: (weekStartDate: string) => { date: string; tasks: Task[] }[];
   /** Toggle the "shared out" flag; turning it on also emits an outgoing shared_tasks row. */
-  setSharedOut: (id: string, on: boolean) => void;
   backlogTasks: (today: string) => Task[];
   /** First pending task for the focus view, respecting work-mode filter. */
   focusTask: (date: string, workModeActive: boolean) => Task | null;
@@ -706,7 +697,6 @@ export const useTaskStore = create<TaskStore>((set, get) => {
       syncTaskCalendar(task);
       if (task.done) bumpLifetimeCompletedTasks(1);
     }
-    broadcastRow('tasks', id);
     scheduleWidgetSync();
   },
 
@@ -938,7 +928,6 @@ export const useTaskStore = create<TaskStore>((set, get) => {
     });
     void cancelTaskNotification(id);
     if (task?.calendarEventId) void cancelTaskCalendarEvent(task.calendarEventId);
-    broadcastRow('tasks', id);
     syncRows('tasks', orphanedFollowerIds);
     if (task?.done) bumpLifetimeCompletedTasks(-1);
     set((s) => ({
@@ -1074,7 +1063,6 @@ export const useTaskStore = create<TaskStore>((set, get) => {
     // Tombstone, not DELETE: a synced row has to outlive its removal long enough to tell a
     // peer, or the peer's copy would put the step back on its next broadcast.
     softDelete('task_steps', id, useSettingsStore.getState().deviceId);
-    broadcastRow('task_steps', id);
     set((s) => ({
       tasks: s.tasks.map((t) => ({ ...t, steps: t.steps.filter((step) => step.id !== id) })),
     }));
@@ -1172,19 +1160,6 @@ export const useTaskStore = create<TaskStore>((set, get) => {
         tasks: tasks.filter((t) => taskOccursOn(t, ds) && (t.hasStartDate || t.recurring !== 'none')),
       };
     });
-  },
-
-  setSharedOut(id, on) {
-    const task = get().tasks.find((t) => t.id === id);
-    if (!task) return;
-    updateRow('tasks', { shared_out: on ? 1 : 0 }, 'id = ?', [id]);
-    set((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? { ...t, sharedOut: on } : t)) }));
-    syncTaskRow(id);
-    if (on) {
-      useSharedStore.getState().addSharedTasks([
-        { direction: 'out', sourceTaskId: id, title: task.title, date: task.date, sharedBy: '' },
-      ]);
-    }
   },
 
   backlogTasks(today) {

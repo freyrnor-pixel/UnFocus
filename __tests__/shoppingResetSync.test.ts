@@ -27,11 +27,9 @@
  * that makes it matter.
  */
 import { useShoppingStore, ShoppingItem } from '@/store/useShoppingStore';
-import { incomingWins } from '@/lib/liveSync';
 
 const mockTouchRow = jest.fn();
 const mockSoftDelete = jest.fn();
-const mockBroadcastRow = jest.fn();
 
 jest.mock('@/lib/db', () => ({
   __esModule: true,
@@ -49,13 +47,6 @@ jest.mock('@/lib/liveSync', () => ({
   touchRow: (...a: unknown[]) => mockTouchRow(...a),
   softDelete: (...a: unknown[]) => mockSoftDelete(...a),
 }));
-jest.mock('@/lib/syncService', () => ({
-  __esModule: true,
-  broadcastRow: (...a: unknown[]) => mockBroadcastRow(...a),
-  startSync: jest.fn(),
-  stopSync: jest.fn(),
-  isSyncAvailable: jest.fn(() => false),
-}));
 
 function item(overrides: Partial<ShoppingItem>): ShoppingItem {
   return {
@@ -66,21 +57,19 @@ function item(overrides: Partial<ShoppingItem>): ShoppingItem {
   } as ShoppingItem;
 }
 
-/** Ids passed to touchRow/broadcastRow for the shopping_items table. */
+/** Ids passed to touchRow for the shopping_items table. */
 const announced = () => ({
   stamped: mockTouchRow.mock.calls.filter((c) => c[0] === 'shopping_items').map((c) => c[1]).sort(),
-  broadcast: mockBroadcastRow.mock.calls.filter((c) => c[0] === 'shopping_items').map((c) => c[1]).sort(),
 });
 
 beforeEach(() => {
   mockTouchRow.mockClear();
   mockSoftDelete.mockClear();
-  mockBroadcastRow.mockClear();
   useShoppingStore.setState({ items: [], trips: [] });
 });
 
 describe('monthlyReset announces the rows it changes', () => {
-  it('stamps and broadcasts every item whose checked/list_id it cleared', () => {
+  it('stamps every item whose checked/list_id it cleared', () => {
     useShoppingStore.setState({
       items: [
         item({ id: 'a', status: 'inWeeklyList', listId: 'L1', checked: true }),
@@ -92,9 +81,8 @@ describe('monthlyReset announces the rows it changes', () => {
 
     useShoppingStore.getState().monthlyReset();
 
-    const { stamped, broadcast } = announced();
+    const { stamped } = announced();
     expect(stamped).toEqual(['a', 'b']);
-    expect(broadcast).toEqual(['a', 'b']);
   });
 
   it('tombstones purged temporary items instead of hard-deleting them', () => {
@@ -106,12 +94,11 @@ describe('monthlyReset announces the rows it changes', () => {
     useShoppingStore.getState().monthlyReset();
 
     expect(mockSoftDelete.mock.calls.map((c) => [c[0], c[1]])).toContainEqual(['shopping_items', 'tmp']);
-    expect(mockBroadcastRow.mock.calls.map((c) => c[1])).toContain('tmp');
   });
 });
 
 describe('resetMonthlyList announces the rows it changes', () => {
-  it('stamps and broadcasts only its own list', () => {
+  it('stamps only its own list', () => {
     useShoppingStore.setState({
       items: [
         item({ id: 'a', status: 'inWeeklyList', listId: 'L1', checked: true, monthlyListId: 'M1' }),
@@ -122,14 +109,13 @@ describe('resetMonthlyList announces the rows it changes', () => {
 
     useShoppingStore.getState().resetMonthlyList('M1');
 
-    const { stamped, broadcast } = announced();
+    const { stamped } = announced();
     expect(stamped).toEqual(['a']);
-    expect(broadcast).toEqual(['a']);
   });
 });
 
 describe('doneShopping announces the rows it changes', () => {
-  it('stamps and broadcasts the items it unchecked', () => {
+  it('stamps the items it unchecked', () => {
     useShoppingStore.setState({
       items: [
         item({ id: 'a', status: 'inWeeklyList', listId: 'L1', checked: true }),
@@ -140,28 +126,7 @@ describe('doneShopping announces the rows it changes', () => {
 
     useShoppingStore.getState().doneShopping('L1', 'Trip', 1);
 
-    const { stamped, broadcast } = announced();
+    const { stamped } = announced();
     expect(stamped).toEqual(['a']);
-    expect(broadcast).toEqual(['a']);
-  });
-});
-
-describe('why the stamp matters (LWW consequence)', () => {
-  it("an unstamped reset loses to a peer's later full-row snapshot", () => {
-    // A resets at T1 but never moves updated_at; B edits the same row afterwards.
-    const aAfterUnstampedReset = { updatedAt: '2026-08-01T09:00:00.000Z', originDeviceId: 'devA' };
-    const bLaterEdit = { updatedAt: '2026-08-01T09:05:00.000Z', originDeviceId: 'devB' };
-    expect(incomingWins(aAfterUnstampedReset, bLaterEdit)).toBe(true);
-  });
-
-  it('an unstamped reset can lose on the device-id tiebreak with no peer edit at all', () => {
-    const equal = '2026-08-01T09:00:00.000Z';
-    expect(incomingWins({ updatedAt: equal, originDeviceId: 'devA' }, { updatedAt: equal, originDeviceId: 'devB' })).toBe(true);
-  });
-
-  it('a stamped reset wins against the same stale peer row', () => {
-    const aStampedReset = { updatedAt: '2026-08-01T09:10:00.000Z', originDeviceId: 'devA' };
-    const bStaleRow = { updatedAt: '2026-08-01T09:00:00.000Z', originDeviceId: 'devB' };
-    expect(incomingWins(aStampedReset, bStaleRow)).toBe(false);
   });
 });

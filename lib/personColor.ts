@@ -23,8 +23,7 @@
  *
  * Edit notes:
  *   - **No green, no red, no amber.** Those are reserved for status everywhere in this app
- *     (see components/SharedTasksSection.tsx's header for the same rule stated for section
- *     hues): a green person dot sitting next to a green "done" rail reads as a state, not
+ *     (same rule as section hues): a green person dot sitting next to a green "done" rail reads as a state, not
  *     an identity. The palette's one big hue gap (16° → 180°) is exactly that reserved arc.
  *   - The palette is a FLAT list with no light/dark variants, unlike the `card*` ramp in
  *     constants/colors.ts. That is deliberate — the hex is persisted on the row and synced,

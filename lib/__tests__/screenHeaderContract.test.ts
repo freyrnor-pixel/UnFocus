@@ -136,7 +136,7 @@ const SUB_SCREENS = [
 // "how things look" button to go, and the per-surface picker with it. `onSharePress` is the only
 // list control left.
 const SITE_ONLY_PROPS = ['isHome', 'infoActive', 'onInfoToggle', 'onScanPress'] as const;
-const LIST_CONTROL_PROPS = ['onSharePress'] as const;
+const LIST_CONTROL_PROPS = ['onSharePress'] as const; // retired 2026-12-02 — asserted absent below
 
 // ── (a) ScreenHeader's own gating ────────────────────────────────────────────────────────
 
@@ -154,7 +154,6 @@ describe('ScreenHeader gates each icon off exactly one thing', () => {
 
   test.each([
     ['scanButton', 'onScanPress'],
-    ['shareButton', 'onSharePress'],
   ])('%s renders only when the screen passes %s', (button, prop) => {
     expect(header).toMatch(new RegExp(`const ${button} = ${prop} \\? \\(`));
   });
@@ -271,7 +270,8 @@ describe('every top-level tab header is title + gear', () => {
     const withLayout = TAB_SCREENS.filter((rel) => passes(scaffoldTags(rel)[0], 'onLayoutPress'));
     const withShare = TAB_SCREENS.filter((rel) => passes(scaffoldTags(rel)[0], 'onSharePress'));
     expect(withLayout).toEqual([]);
-    expect(withShare).toEqual(['app/(tabs)/shopping.tsx', 'app/(tabs)/plans.tsx']);
+    // The share icon left with QR sharing (2026-12-02).
+    expect(withShare).toEqual([]);
   });
 
   test('no tab hand-rolls a headerRight slot', () => {

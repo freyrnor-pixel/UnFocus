@@ -14,8 +14,7 @@
  *
  * Connections:
  *   Imports → lib/db, lib/dataAccess, lib/storeCrud (the guarded by-id update),
- *             lib/id, lib/personColor, lib/liveSync,
- *             lib/syncService, lib/syncRow (syncRow — the shared stamp+broadcast pair),
+ *             lib/id, lib/personColor, lib/liveSync, lib/syncRow (syncRow — the shared stamp+broadcast pair),
  *             store/useSettingsStore (back-fill source + deviceId),
  *             store/useTaskStore (link cleanup on remove — call-time only)
  *   Used by → app/_layout.tsx (load() in the app-wide bootstrap), app/settings.tsx
@@ -69,7 +68,6 @@ import { replaceById, updateById } from '@/lib/storeCrud';
 import { generateId } from '@/lib/id';
 import { paletteColorAt } from '@/lib/personColor';
 import { softDelete } from '@/lib/liveSync';
-import { broadcastRow } from '@/lib/syncService';
 import { syncRow, syncRows } from '@/lib/syncRow';
 import { useSettingsStore } from '@/store/useSettingsStore';
 // Link cleanup only, used inside remove() at call time — never at module-eval time.
@@ -320,7 +318,6 @@ export const usePeopleStore = create<PeopleStore>((set, get) => ({
       db.runSync("UPDATE tasks SET assignee_id = '', assignee = '' WHERE assignee_id = ?", [id]);
     });
     set((s) => ({ people: s.people.filter((p) => p.id !== id) }));
-    broadcastRow('people', id);
     // Clear the now-dangling id from the task store's in-memory state (the column was
     // cleared in the tx above). Call-time use — see the import note at the top of the file.
     useTaskStore.getState().clearPerson(id);

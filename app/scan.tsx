@@ -1,11 +1,10 @@
 /**
- * scan.tsx — receipt OCR scanner & QR import
+ * scan.tsx — receipt OCR scanner
  *
  * Captures or picks a receipt photo, runs ML Kit text recognition, and parses
  * lines into priced items (parseReceiptText lives in lib/receipt). The user picks
  * a store (or enters a custom store name), edits/deselects rows, overrides
- * categories, and confirms. Also hosts a QR scanner that imports shared
- * shopping/task payloads into the shared store.
+ * categories, and confirms. (The QR share-import left with sharing, 2026-12-02.)
  *
  * **Moved out of the bottom-nav pager (2026-07-23, UX audit finding E2)**: this used to
  * be one of the 5 co-mounted `app/(tabs)/*` sites (Decision 036); a permanent nav-bar
@@ -16,10 +15,10 @@
  * instead of a bottom tab.
  *
  * Connections:
- *   Imports → components/AppModal, components/ScreenScaffold, components/Surface, components/PressableScale, constants/theme, lib/date, lib/i18n, lib/useKeyboardLift (receipt-row name fields), lib/receipt, lib/share, lib/siteNav, lib/photoStorage, store/useCatalogStore, store/useReceiptStore, store/useMonthlyListStore, store/useSharedStore, store/useShoppingStore, @expo/vector-icons (Ionicons)
+ *   Imports → components/AppModal, components/ScreenScaffold, components/Surface, components/PressableScale, constants/theme, lib/date, lib/i18n, lib/useKeyboardLift (receipt-row name fields), lib/receipt, lib/photoStorage, store/useCatalogStore, store/useReceiptStore, store/useMonthlyListStore, store/useShoppingStore, @expo/vector-icons (Ionicons)
  *   Used by → Expo Router route "/scan"; pushed from app/(tabs)/shopping.tsx's header
  *             "Scan" button, and its post-trip receipt pop-up (autoCapture param)
- *   Data    → confirmed items write to FOUR stores: useShoppingStore (shopping_items) + useReceiptStore.addReceipt (receipts, tagged with a monthlyListId — Shopping/Monthly redesign 2026-07-22, picked via renderMonthlyListSelector() when 2+ Monthly lists exist) + useCatalogStore.recordPurchases (purchase_log, linked via receipt_id, + store_items); QR import writes useSharedStore (shared_shopping_items / shared_tasks); scaled fontSize via useScaledStyles()
+ *   Data    → confirmed items write to FOUR stores: useShoppingStore (shopping_items) + useReceiptStore.addReceipt (receipts, tagged with a monthlyListId — Shopping/Monthly redesign 2026-07-22, picked via renderMonthlyListSelector() when 2+ Monthly lists exist) + useCatalogStore.recordPurchases (purchase_log, linked via receipt_id, + store_items); scaled fontSize via useScaledStyles()
  *
  * Edit notes:
  *   - Decision 001 tier='sub' ScreenScaffold (back arrow, own background) for idle/result/
@@ -28,9 +27,6 @@
  *     unchanged by the move.
  *   - No Budget entry point here anymore (2026-07-19): the in-content top link that used to open
  *     app/budget.tsx was removed — Budget is reached only from app/(tabs)/shopping.tsx's header now.
- *   - QR scanner modal is FIXED DARK CAMERA CHROME (Decision 025): '#000' background + fixed white
- *     title/frame, theme-independent (Decision 006's light-first tokens don't fit a live viewfinder,
- *     and textInverse flips dark in dark themes). The colored Cancel link stays on `accent`.
  *   - Four screen modes via `mode` state: idle, scanning, result, manual.
  *   - OCR pipeline: takePhoto/pickImage → mode:scanning → processImage → TextRecognition.recognize →
  *     parseReceiptText → enrichItemsWithCategories → auto-transition to mode:result. On failure/empty → mode:manual.
@@ -81,11 +77,9 @@ import {
 import TextRecognition from '@react-native-ml-kit/text-recognition';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
-import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter, usePathname, useLocalSearchParams } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useShoppingStore } from '@/store/useShoppingStore';
-import { useSharedStore } from '@/store/useSharedStore';
 import { useCatalogStore } from '@/store/useCatalogStore';
 import { useReceiptStore } from '@/store/useReceiptStore';
 import { useMonthlyListStore } from '@/store/useMonthlyListStore';
@@ -98,11 +92,8 @@ import { Input } from '@/components/FormControls';
 import { useKeyboardLift } from '@/lib/useKeyboardLift';
 import Surface from '@/components/Surface';
 import ScreenScaffold from '@/components/ScreenScaffold';
-import { goToSite } from '@/lib/siteNav';
 import { showAppModal } from '@/components/AppModal';
 import PressableScale from '@/components/PressableScale';
-import { decodeSharePayload } from '@/lib/share';
-import { SHARING_VISIBLE } from '@/lib/sharingVisibility';
 import { parseReceiptText, findFuzzyMatch, ParsedReceiptItem as ParsedItem } from '@/lib/receipt';
 import { matchScanToList, parseScanTarget, shouldRaisePrice, targetWritesToList } from '@/lib/scanTarget';
 import { persistPhoto } from '@/lib/photoStorage';
@@ -111,9 +102,6 @@ import { useAccessibility, useAppTheme, useIsDark, useScaledStyles } from '@/lib
 import { Duration } from '@/constants/motion';
 
 // Fixed camera-chrome colours (Decision 025) — theme-independent, always white-on-black.
-const QR_BG = '#000000';
-const QR_FG = '#FFFFFF';
-const QR_HINT = 'rgba(255,255,255,0.6)';
 
 const NORWEGIAN_STORES = [
   'REMA 1000', 'Kiwi', 'Coop Extra', 'Coop Mega', 'Meny', 'Spar', 'Bunnpris', 'Joker', 'Prix',
@@ -146,7 +134,6 @@ function LiftingTextInput({ onFocus, onBlur, ...rest }: React.ComponentProps<typ
 
 export default function ScanScreen() {
   const router = useRouter();
-  const pathname = usePathname();
   const { autoCapture, target: targetParam, listId } = useLocalSearchParams<{
     autoCapture?: 'camera' | 'library';
     target?: string;
@@ -163,8 +150,6 @@ export default function ScanScreen() {
   const catalogStoreItems = useCatalogStore((s) => s.items);
   const addReceipt = useReceiptStore((s) => s.addReceipt);
   const monthlyLists = useMonthlyListStore((s) => s.lists);
-  const addSharedShopping = useSharedStore((s) => s.addSharedShopping);
-  const addSharedTasks = useSharedStore((s) => s.addSharedTasks);
   const t = useT();
   const scanTargetLabel =
     scanTarget === 'monthly' ? t.scanTargetMonthly
@@ -175,7 +160,6 @@ export default function ScanScreen() {
   const styles = useScaledStyles(baseStyles);
   const { reducedMotion } = useAccessibility();
 
-  const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const [mode, setMode] = useState<ScreenMode>('idle');
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [parsedItems, setParsedItems] = useState<ParsedItem[]>([]);
@@ -195,8 +179,6 @@ export default function ScanScreen() {
   const [manualPrice, setManualPrice] = useState('');
   const [customStoreVisible, setCustomStoreVisible] = useState(false);
   const [customStoreName, setCustomStoreName] = useState('');
-  const [qrScanVisible, setQrScanVisible] = useState(false);
-  const [qrScanned, setQrScanned] = useState(false);
   const [categoryPickerVisible, setCategoryPickerVisible] = useState(false);
   const [categoryPickerIndex, setCategoryPickerIndex] = useState(-1);
   const manualInputRef = useRef<TextInput>(null);
@@ -448,58 +430,6 @@ export default function ScanScreen() {
     showAppModal(t.addedTitle, t.addedBody(selected.length), [{ text: t.ok }]);
   }
 
-  async function openQrScanner() {
-    if (!cameraPermission?.granted) {
-      const { granted } = await requestCameraPermission();
-      if (!granted) {
-        showAppModal(t.permissionTitle, t.permissionBody);
-        return;
-      }
-    }
-    setQrScanned(false);
-    setQrScanVisible(true);
-  }
-
-  function handleQrScanned({ data }: { data: string }) {
-    if (qrScanned) return;
-    setQrScanned(true);
-    const payload = decodeSharePayload(data);
-    if (!payload || payload.k === 'p') {
-      // Pairing QR codes ('p') aren't scanned from this screen — only shopping/task shares.
-      showAppModal('', t.qrInvalid, [{ text: t.ok, onPress: () => setQrScanned(false) }]);
-      return;
-    }
-    const sharedBy = payload.b || 'Unknown';
-    if (payload.k === 's') {
-      addSharedShopping(
-        payload.i.map((item) => ({
-          sourceItemId: null,
-          name: item.n,
-          amount: item.a,
-          unit: item.u,
-          direction: 'in' as const,
-          sharedBy,
-        }))
-      );
-      showAppModal(t.qrScanSuccess, t.qrScanSuccessBody(payload.i.length, 'shopping'), [
-        { text: t.ok, onPress: () => { setQrScanVisible(false); goToSite(router, pathname, '/shared'); } },
-      ]);
-    } else {
-      addSharedTasks(
-        payload.i.map((item) => ({
-          sourceTaskId: null,
-          title: item.n,
-          date: item.d,
-          direction: 'in' as const,
-          sharedBy,
-        }))
-      );
-      showAppModal(t.qrScanSuccess, t.qrScanSuccessBody(payload.i.length, 'tasks'), [
-        { text: t.ok, onPress: () => { setQrScanVisible(false); goToSite(router, pathname, '/shared'); } },
-      ]);
-    }
-  }
-
   const selectedCount = parsedItems.filter((i) => i.selected).length;
   const totalPrice = parsedItems.filter((i) => i.selected).reduce((sum, item) => sum + item.price, 0);
   const manualLineCount = manualText.split('\n').filter((line) => line.trim().length > 0).length;
@@ -578,44 +508,10 @@ export default function ScanScreen() {
     );
   }
 
-  // Custom-store sheet + QR scanner modal — shared across idle/result/manual so they render once here.
+  // Custom-store sheet — shared across idle/result/manual so they render once here.
   function renderOverlays() {
     return (
       <>
-        {/* QR scanner modal — fixed dark camera chrome */}
-        <Modal visible={qrScanVisible} animationType="slide" onRequestClose={() => setQrScanVisible(false)}>
-          <View style={[styles.qrModal, { backgroundColor: QR_BG }]}>
-            <SafeAreaView style={styles.qrSafeArea}>
-              <View style={styles.qrHeader}>
-                <PressableScale onPress={() => setQrScanVisible(false)} scaleTo={0.97}>
-                  <Text style={[styles.backLink, { color: theme.accent }]}>{t.cancel}</Text>
-                </PressableScale>
-                <Text style={[styles.qrTitle, { color: QR_FG }]}>{t.qrScanMode}</Text>
-                <View style={{ width: 60 }} />
-              </View>
-              {/* ⚠️ **A documented exception to "tips only in cards" (2026-08-21,
-                  CONSISTENCY_AUDIT.md §5 item 3).** This is camera chrome, inside a full-screen
-                  `Modal` with its own fixed dark palette (`QR_BG`/`QR_FG`/`QR_HINT`) — there are
-                  no cards on a viewfinder, and putting one here would mean painting an app
-                  surface over a live camera feed. The rule is about the app's card surfaces.
-                  The line is also aiming instruction for an action in progress, not an
-                  explanation of an empty surface, which is the tier that rule governs. */}
-              <Text style={[styles.qrHint, { color: QR_HINT }]}>{t.qrScanInstructions}</Text>
-              {qrScanVisible && (
-                <CameraView
-                  style={styles.qrCamera}
-                  facing="back"
-                  barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-                  onBarcodeScanned={handleQrScanned}
-                />
-              )}
-              <View style={styles.qrOverlay} pointerEvents="none">
-                <View style={[styles.qrFrame, { borderColor: QR_FG }]} />
-              </View>
-            </SafeAreaView>
-          </View>
-        </Modal>
-
         {/* Custom store sheet */}
         <Modal visible={customStoreVisible} transparent animationType="slide" onRequestClose={() => setCustomStoreVisible(false)}>
           <Pressable style={styles.backdrop} onPress={() => setCustomStoreVisible(false)} />
@@ -724,14 +620,6 @@ export default function ScanScreen() {
                 // label are what tell the three options apart.
                 { icon: 'images-outline' as const, color: theme.border, label: t.chooseFromLibrary, onPress: pickImage },
                 { icon: 'pencil-outline' as const, color: theme.border, label: t.addManually, onPress: () => setMode('manual') },
-                // QR import receives a list from ANOTHER device, so it goes with the rest of
-                // sharing while the single-user basics are reworked (2026-08-05, see
-                // lib/sharingVisibility.ts). Receipt OCR, the library picker and manual entry
-                // are all single-user and stay — this screen is not a sharing screen, it just
-                // hosted one sharing entry point.
-                ...(SHARING_VISIBLE
-                  ? [{ icon: 'qr-code-outline' as const, color: theme.good, label: t.scanQrCode, onPress: openQrScanner }]
-                  : []),
               // Surface's own key path (task 16) — each option sinks onto a base, doesn't shrink.
               ].map((opt) => (
                   <Surface
@@ -1126,25 +1014,4 @@ const baseStyles = StyleSheet.create({
   sheetCancelText: { fontFamily: Fonts.semibold, fontSize: FontSize.md },
   sheetAddBtn: { flex: 2, borderRadius: Radius.md, padding: Spacing.md, alignItems: 'center' },
   sheetAddText: { fontFamily: Fonts.bold, fontSize: FontSize.md },
-
-  // QR SCANNER
-  qrModal: { flex: 1 },
-  qrSafeArea: { flex: 1 },
-  qrHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: Spacing.md,
-  },
-  qrTitle: { fontSize: FontSize.xl, fontFamily: Fonts.bold },
-  qrHint: { textAlign: 'center', fontSize: FontSize.sm, paddingHorizontal: Spacing.lg, marginBottom: Spacing.md, fontFamily: Fonts.regular },
-  qrCamera: { flex: 1 },
-  qrOverlay: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
-  qrFrame: {
-    width: 220,
-    height: 220,
-    borderWidth: 2,
-    borderRadius: Radius.md,
-    backgroundColor: 'transparent',
-  },
 });

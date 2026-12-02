@@ -317,8 +317,6 @@ type Props = {
   variant?: 'full' | 'steps';
   /** All-tasks-only: show the delete action in the editor. */
   showDelete?: boolean;
-  /** All-tasks-only: show the "Shared out" toggle in the editor. */
-  showShareOut?: boolean;
   /** Shared color cue (Today / This week views). */
   tinted?: boolean;
   /** Domain-hue left rail (color-rail layout — 2026-07-13 redesign). 4px left border. */
@@ -384,7 +382,6 @@ function TaskCard({
   task,
   variant = 'full',
   showDelete,
-  showShareOut,
   tinted,
   railColor,
   sharedDirection,
@@ -412,7 +409,6 @@ function TaskCard({
   const addStep = useTaskStore((s) => s.addStep);
   const toggleStep = useTaskStore((s) => s.toggleStep);
   const removeStep = useTaskStore((s) => s.removeStep);
-  const setSharedOut = useTaskStore((s) => s.setSharedOut);
   const setFollower = useTaskStore((s) => s.setFollower);
   const followerCycleChain = useTaskStore((s) => s.followerCycleChain);
   const allTasks = useTaskStore((s) => s.tasks);
@@ -1819,15 +1815,6 @@ function TaskCard({
                   </>
                 )}
 
-                {/* Shared out toggle (persists immediately — emits an outgoing shared row) */}
-                {showShareOut && !isNew && (
-                  <>
-                  <View style={styles.toggleRow}>
-                    <Text style={[styles.toggleLabel, { color: theme.textMuted }]}>{t.taskSharedOut}</Text>
-                    <Switch checked={task.sharedOut} onChange={(on) => setSharedOut(task.id, on)} />
-                  </View>
-                  </>
-                )}
               </View>
             </Collapsible>
 

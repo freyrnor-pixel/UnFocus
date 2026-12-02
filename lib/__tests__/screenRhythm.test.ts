@@ -64,7 +64,6 @@ const STACKED_CARDS: { file: string; style: string }[] = [
   // components/HintCard.tsx was here until 2026-08-20, when the ⓘ banner was deleted app-wide.
   // Not backfilled: this list is the set of cards that actually sit in a screen-level stack,
   // not a count to keep.
-  { file: 'components/HomeSharedCard.tsx', style: 'card' },
   { file: 'components/PlanTaskCard.tsx', style: 'card' },
 ];
 
@@ -127,8 +126,7 @@ const SCAFFOLD_CONTENT: { file: string; bottomIsChrome: boolean }[] = [
   { file: 'app/(tabs)/habits.tsx', bottomIsChrome: true },
   { file: 'app/(tabs)/health.tsx', bottomIsChrome: true },
   ...[
-    'app/scan.tsx', 'app/shared.tsx', 'app/settings.tsx', 'app/pair-device.tsx',
-    'app/share-modal.tsx', 'app/automations.tsx',
+    'app/scan.tsx', 'app/settings.tsx', 'app/automations.tsx',
   ].map((file) => ({ file, bottomIsChrome: false })),
 ];
 

@@ -35,7 +35,6 @@ import { join } from 'path';
 import { useShoppingStore, ShoppingItem } from '@/store/useShoppingStore';
 
 const mockTouchRow = jest.fn();
-const mockBroadcastRow = jest.fn();
 
 jest.mock('@/lib/db', () => ({
   __esModule: true,
@@ -53,13 +52,6 @@ jest.mock('@/lib/liveSync', () => ({
   touchRow: (...a: unknown[]) => mockTouchRow(...a),
   softDelete: jest.fn(),
 }));
-jest.mock('@/lib/syncService', () => ({
-  __esModule: true,
-  broadcastRow: (...a: unknown[]) => mockBroadcastRow(...a),
-  startSync: jest.fn(),
-  stopSync: jest.fn(),
-  isSyncAvailable: jest.fn(() => false),
-}));
 
 function item(overrides: Partial<ShoppingItem>): ShoppingItem {
   return {
@@ -72,7 +64,6 @@ function item(overrides: Partial<ShoppingItem>): ShoppingItem {
 
 beforeEach(() => {
   mockTouchRow.mockClear();
-  mockBroadcastRow.mockClear();
   useShoppingStore.setState({ items: [], trips: [] });
 });
 
@@ -127,7 +118,6 @@ describe('unmarkPurchased', () => {
     useShoppingStore.getState().unmarkPurchased('x');
 
     expect(mockTouchRow.mock.calls.filter((c) => c[0] === 'shopping_items').map((c) => c[1])).toEqual(['x']);
-    expect(mockBroadcastRow.mock.calls.filter((c) => c[0] === 'shopping_items').map((c) => c[1])).toEqual(['x']);
   });
 
   it('round-trips with markPurchased', () => {
