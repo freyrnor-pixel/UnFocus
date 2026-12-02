@@ -466,8 +466,6 @@ type Props = {
   calendarEvents?: DeviceCalendarEvent[];
   /** Test/preview override for the live clock (minutes since midnight). */
   now?: number;
-  /** Rail orientation — settings.planTimelineHorizontal. Default false (fixed-hour grid). */
-  horizontal?: boolean;
   /**
    * How this surface draws its rows (lib/cardLayout). `spec.timeline` picks the clock-time
    * calendar grid; anything else draws a ruled pad list. The To-do tab defaults to the
@@ -489,13 +487,6 @@ type Props = {
   embedded?: boolean;
 };
 
-// Horizontal-only proportional rail tuning (2026-07-26: the vertical/default rail moved to
-// the fixed-hour grid, lib/dayGrid.ts — these only tune the opt-in horizontal accessibility
-// mode now). Connector size between two timed tasks = the real gap in minutes × PX_PER_MIN,
-// clamped legible.
-const PX_PER_MIN = 0.45;
-const MIN_GAP = 10;
-const MAX_GAP = 56;
 const DEFAULT_BOX_MIN = 30; // start-at tasks get a nominal span so "happening now" works
 
 const DONE_COL_WIDTH = 40;
@@ -506,11 +497,6 @@ const MIN_TASK_HEIGHT = 40;
 // Hairline gap between two grid cards that would otherwise touch (same-lane clamp, or
 // side-by-side columns) — enough to read as separate cards without wasting grid space.
 const GRID_CARD_GAP = 2;
-
-// Horizontal rail column sizing.
-const H_COLUMN_WIDTH = 92;
-const H_RAIL_HEIGHT = 30;
-const H_CONTENT_HEIGHT = 40;
 
 function toMinutes(time: string): number | null {
   const [h, m] = time.split(':').map((n) => parseInt(n, 10));
@@ -556,16 +542,7 @@ function timedEntryOf(task: Task): TimedEntry {
   return { task, start, end };
 }
 
-function clamp(v: number, lo: number, hi: number): number {
-  return Math.max(lo, Math.min(hi, v));
-}
-
-/** Horizontal-only (Decision 009b) — proportional tail = 10% of the visible span, floored at 15 min. */
-function railTailMinutes(spanMinutes: number): number {
-  return Math.max(spanMinutes * 0.1, 15);
-}
-
-// Anytime-list cap, and (horizontal-only) current+next+3 after. Distinct from
+// Anytime-list cap. Distinct from
 // PAD_PREVIEW_ROWS, which caps the ruled-list layout's rows — this one governs the
 // timeline's own flat "Anytime" strip above the grid.
 const COLLAPSED_COUNT = 5;
@@ -608,7 +585,6 @@ export default function PlanTaskCard({
   onCaptureMoment,
   calendarEvents,
   now: nowOverride,
-  horizontal = false,
   spec,
   padState,
   onPadStateChange,
@@ -907,46 +883,15 @@ export default function PlanTaskCard({
   const currentTimedIndex = timedPending.findIndex((e) => now >= e.start && now < e.end);
   const nextTimedIndex = currentTimedIndex >= 0 ? currentTimedIndex : timedPending.findIndex((e) => e.start > now);
 
-  // Horizontal-only (Decision 009b tail): visible-span for the proportional tail —
-  // axis-start (first timed start) → last unfinished end.
-  const spanMinutes = timedPending.length > 0
-    ? Math.max(1, timedPending[timedPending.length - 1].end - timedPending[0].start)
-    : 0;
-  const tailPx = timedPending.length > 0 ? clamp(railTailMinutes(spanMinutes) * PX_PER_MIN, 10, MAX_GAP) : 0;
-
-  // Horizontal-only collapse window: the current/in-progress task always leads, then next + 2
-  // after (Decision 009a). The vertical grid always renders every timed task (its viewport
-  // height/scroll, not task filtering, is what "collapsed" means there — see showToggle).
-  const timedStart = nextTimedIndex >= 0 ? nextTimedIndex : 0;
-  const collapsedVisibleH = useMemo(() => {
-    const ids = [
-      ...anytimePending.map((task) => task.id),
-      ...timedPending.slice(timedStart).map((e) => e.task.id),
-    ].slice(0, COLLAPSED_COUNT);
-    return new Set(ids);
-  }, [anytimePending, timedPending, timedStart]);
-
-  function isVisibleH(id: string): boolean {
-    return expanded || collapsedVisibleH.has(id);
-  }
-
   // Vertical: the anytime list caps independently of the grid (which always shows every
   // timed task) — same "current + next + a few more" spirit, just not mixed with timed IDs.
   // `stillDueTasks` joins them when the day log is on: those rows came OFF the grid because
   // their clock window has passed, and this flat strip below the now-line is where a thing
   // that is still due but no longer has a future slot honestly belongs.
-  //
-  // `!horizontal` matters. The horizontal rail is deliberately untouched by the day log
-  // (same call the 2026-07-26 grid rebuild made — it's a secondary, opt-in accessibility
-  // mode), and it renders `timedPending` in full via `hTimedItems`. Adding the still-due
-  // rows here too would draw each of them twice on that rail.
+
   const flatPending =
-    dayLogActive && !horizontal ? [...stillDueTasks, ...anytimePending] : anytimePending;
-  const visibleAnytime = horizontal
-    ? flatPending.filter((task) => isVisibleH(task.id))
-    : expanded
-      ? flatPending
-      : flatPending.slice(0, COLLAPSED_COUNT);
+    dayLogActive ? [...stillDueTasks, ...anytimePending] : anytimePending;
+  const visibleAnytime = expanded ? flatPending : flatPending.slice(0, COLLAPSED_COUNT);
 
   // `showToggle` is gone (2026-07-30): the footer is components/PadFooterToggle.tsx now, and it
   // cycles three card sizes rather than answering one "does the day fit?" question. It hides
@@ -1065,28 +1010,6 @@ export default function PlanTaskCard({
     );
   }
 
-  // Horizontal-only — the vertical grid draws its own time boxes as part of each grid card.
-  function timeMarker(task: Task, timed: TimedEntry | undefined, dimmed: boolean, isHappeningNow: boolean | undefined, surfaced: boolean) {
-    if (!timed) return <View style={[styles.anytimeDot, { borderColor: theme.border }]} />;
-    return (
-      <View
-        style={[
-          styles.timeBox,
-          { borderColor: isHappeningNow ? theme.accent : theme.border },
-          isHappeningNow && { backgroundColor: rgba(theme.accent, 0.14) },
-          surfaced && !task.done && { borderColor: theme.accent, borderWidth: 2.5 },
-          task.done && { opacity: 0.55 },
-        ]}
-      >
-        <Text
-          numberOfLines={1}
-          style={[styles.timeBoxText, TabularNums, { color: isHappeningNow ? theme.accent : dimmed ? theme.textMuted : theme.text }]}
-        >
-          {task.time}
-        </Text>
-      </View>
-    );
-  }
 
   /** The shared title-row + hint content, used by both flat rows (anytime/done) and grid
    *  cards — only the outer wrapper (flow row vs. absolute-positioned card) differs. */
@@ -1369,95 +1292,6 @@ export default function PlanTaskCard({
     );
   }
 
-  function renderColumn(task: Task, opts: RailItemOpts) {
-    const { timed, isHappeningNow, isPast } = opts;
-    const dimmed = !!(task.done || isPast);
-    const surfaced = surfacedIds.has(task.id);
-
-    return (
-      <PressableScale
-        key={task.id}
-        style={styles.hColumn}
-        onPress={() => handlePress(task)}
-        disabled={readOnly || !onPressTask}
-        scaleTo={0.97}
-      >
-        <View style={styles.hRailRow}>{timeMarker(task, timed, dimmed, isHappeningNow, surfaced)}</View>
-        <View style={styles.hContent}>
-          <Text
-            numberOfLines={2}
-            style={[
-              styles.hTitle,
-              { color: dimmed ? theme.textMuted : theme.text },
-              task.done && { textDecorationLine: 'line-through' },
-            ]}
-          >
-            {task.title}
-          </Text>
-        </View>
-        <View style={styles.hDoneRow}>{doneToggle(task, isHappeningNow)}</View>
-      </PressableScale>
-    );
-  }
-
-  function renderHSpacer(key: string, sizePx: number, content?: React.ReactNode) {
-    return (
-      <View key={key} style={[styles.hConnectorWrap, { minWidth: sizePx }]}>
-        <View style={[styles.hConnector, { width: sizePx, backgroundColor: theme.border }]} />
-        {content ? <View style={styles.hSpacerContent}>{content}</View> : null}
-      </View>
-    );
-  }
-
-  const hNowMarker = (
-    <View style={styles.hNowMarker}>
-      <View style={[styles.hNowLine, { backgroundColor: theme.accent }]} />
-      <Text numberOfLines={1} style={[styles.hNowLabel, { color: theme.accent }]}>
-        {t.timelineNow}
-      </Text>
-    </View>
-  );
-
-  // Horizontal-only gap state (Decision 009a): no task happening now, but one is coming.
-  // The vertical grid doesn't need this — empty grid space between the now-line and the
-  // next card already communicates it.
-  const hasGap = currentTimedIndex < 0 && nextTimedIndex >= 0 && timedPending[nextTimedIndex].start > now;
-  const hGapMarker = hasGap ? (
-    <View style={styles.hGapMarker}>
-      <View style={[styles.hGapDot, { borderColor: theme.border }]} />
-      <Text style={[styles.hGapText, { color: theme.textMuted }]} numberOfLines={2}>
-        {t.dayViewGapUntil(minutesToLabel(timedPending[nextTimedIndex].start))}
-      </Text>
-    </View>
-  ) : null;
-
-  // Horizontal-only item building (unchanged proportional layout — see file header).
-  const visibleAnytimeH = anytimePending.filter((task) => isVisibleH(task.id));
-  const visibleTimedH = timedPending.filter((e) => isVisibleH(e.task.id));
-
-  const hAnytimeItems: React.ReactNode[] = [];
-  visibleAnytimeH.forEach((task, idx) => {
-    const hasNext = idx < visibleAnytimeH.length - 1 || timedPending.length > 0;
-    hAnytimeItems.push(renderColumn(task, { animateIn: true }));
-    if (hasNext) hAnytimeItems.push(renderHSpacer(`gap-any-${task.id}`, MIN_GAP));
-  });
-
-  const hTimedItems: React.ReactNode[] = [];
-  visibleTimedH.forEach((entry, idx) => {
-    const isHappeningNow = now >= entry.start && now < entry.end;
-    const isPast = !isHappeningNow && now >= entry.end;
-    const isLast = idx === visibleTimedH.length - 1;
-    const nextEntry = visibleTimedH[idx + 1];
-    const gapMin = nextEntry ? nextEntry.start - entry.end : 0;
-    const connectorPx = nextEntry ? clamp(gapMin * PX_PER_MIN, MIN_GAP, MAX_GAP) : tailPx;
-    hTimedItems.push(renderColumn(entry.task, { timed: entry, isHappeningNow, isPast, animateIn: true }));
-    if (nextEntry || (isLast && tailPx > 0)) {
-      const nowInThisGap = !!nextEntry && now >= entry.end && now < nextEntry.start;
-      const marker = nowInThisGap ? hNowMarker : undefined;
-      hTimedItems.push(renderHSpacer(`gap-${entry.task.id}`, connectorPx, marker));
-    }
-  });
-
   // `dayTasks.length` (not the countable count) so a day holding only 'note' cards shows
   // those notes rather than the "nothing here yet" starter — there IS something here.
   // A day with a captured moment, a dose or a health entry on it is NOT an empty day, even
@@ -1718,12 +1552,6 @@ export default function PlanTaskCard({
               />
             ))}
           </PadSheet>
-        ) : horizontal ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hRail}>
-            {hGapMarker}
-            {hAnytimeItems}
-            {hTimedItems}
-          </ScrollView>
         ) : (
           <>
             {renderDayLog()}
@@ -2021,19 +1849,6 @@ const baseStyles = StyleSheet.create({
     marginRight: Spacing.xs,
   },
   flatTimeText: { fontSize: FontSize.xs, fontFamily: Fonts.bold },
-  timeBox: {
-    minWidth: 44,
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    borderRadius: Radius.sm,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  // OpticalCenter: the box is a tight padded pill the Text does not size, so on Android the
-  // digits rode high in it (same family as the example row's clipped time pill, 2026-08-13).
-  timeBoxText: { fontSize: FontSize.xs, fontFamily: Fonts.bold, ...OpticalCenter },
-  anytimeDot: { width: 10, height: 10, borderRadius: Radius.full, borderWidth: 2, borderStyle: 'dashed' },
   dot: { width: 16, height: 16, borderRadius: Radius.full, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   // Decision (visual-audit 2026-07-11): a subtle card behind each row's title/hint so
   // tasks read as distinct items rather than text floating on the background. borderWidth
@@ -2084,27 +1899,6 @@ const baseStyles = StyleSheet.create({
   // Corner action stack — trash (when wired) then the done-toggle, laid out in a row so a
   // short card doesn't have to be tall enough to stack them.
   gridActions: { position: 'absolute', top: 4, right: 4, flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
-
-  // Horizontal rail: a row of [hColumn][hConnectorWrap][hColumn]... — time box + line on
-  // top, title in the middle, checkmark-circle toggle in a fixed-height row underneath,
-  // so it lines up across every column regardless of title length.
-  hRail: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: Spacing.xs, paddingRight: Spacing.md },
-  hColumn: { width: H_COLUMN_WIDTH, alignItems: 'center' },
-  hRailRow: { height: H_RAIL_HEIGHT, alignItems: 'center', justifyContent: 'center' },
-  hContent: { height: H_CONTENT_HEIGHT, alignItems: 'center', justifyContent: 'flex-start', paddingHorizontal: 2 },
-  hTitle: { fontSize: FontSize.sm, fontFamily: Fonts.medium, textAlign: 'center' },
-  hDoneRow: { paddingTop: Spacing.xs },
-  hConnectorWrap: { height: H_RAIL_HEIGHT, justifyContent: 'center' },
-  hConnector: { height: 2 },
-  // Now-marker overlay for a horizontal connector — absolute so it doesn't force the
-  // connector wider than its proportional width.
-  hSpacerContent: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
-  hNowMarker: { width: 44, height: H_RAIL_HEIGHT, alignItems: 'center', justifyContent: 'center' },
-  hNowLine: { width: 1.5, height: '100%', opacity: 0.6 },
-  hNowLabel: { fontSize: FontSize.xs, fontFamily: Fonts.bold, position: 'absolute', top: -2 },
-  hGapMarker: { width: 72, alignItems: 'center', paddingTop: 2 },
-  hGapDot: { width: 8, height: 8, borderRadius: Radius.full, borderWidth: 2, borderStyle: 'dashed', marginBottom: 4 },
-  hGapText: { fontSize: FontSize.xs, textAlign: 'center', fontFamily: Fonts.regular },
 
   // Frames the done header + its collapsed rows as one card (2026-07-16) — previously a
   // transparent top border (no real frame). This card already sits inside the outer Surface,

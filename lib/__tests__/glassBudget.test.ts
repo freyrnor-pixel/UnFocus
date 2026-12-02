@@ -188,18 +188,11 @@ describe('the backdrop may not light a card out of its contrast band', () => {
   // What is asserted instead is the clause all three rulings left untouched: **transmission is
   // an AMBIENT-only material**, because a sheet and the nav bar have the app's own cards behind
   // them, so frost there is the card underneath reading through rather than depth.
-  it('transmission is ambient-only, and both escape hatches still reach it', () => {
+  it('transmission is ambient-only (the two escape-hatch switches are retired)', () => {
     const surface = readFileSync(join(ROOT, 'components/Surface.tsx'), 'utf8');
-    expect(surface).toMatch(/const transmits = isAmbient && !reduceEffects && glassSurfaces;/);
+    expect(surface).toMatch(/const transmits = isAmbient;/);
     expect(surface).toMatch(/const baseFill = transmits \? theme\.surfaceGlass : opaqueFill;/);
-    // The truth table, evaluated rather than read — a predicate that looks live and is constant
-    // is what this file exists to catch.
-    const expr = (isAmbient: boolean, reduceEffects: boolean, glassSurfaces: boolean) =>
-      isAmbient && !reduceEffects && glassSurfaces;
-    expect(expr(true, false, true)).toBe(true);    // the shipped default
-    expect(expr(false, false, true)).toBe(false);  // a sheet is never translucent
-    expect(expr(true, true, true)).toBe(false);    // reduce effects
-    expect(expr(true, false, false)).toBe(false);  // reduce transparency
+    expect(surface).not.toMatch(/s\.(reduceEffects|glassSurfaces)\)/);
     // ⚠️ The interlock is really gone, not merely unreferenced: a dead subscription would
     // re-render every Surface in the app on a toggle that changes nothing a card draws.
     expect(surface).not.toMatch(/s\.particlesEnabled/);

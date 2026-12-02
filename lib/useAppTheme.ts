@@ -129,12 +129,11 @@ export function useAccessibility(): {
   reducedMotion: boolean;
   getFontSize: (base: number) => number;
 } {
-  const manualReducedMotion = useSettingsStore((s) => s.reducedMotion);
   const fontSize = useSettingsStore((s) => s.fontSize) as FontSizeScale;
   const systemReducedMotion = useSystemReducedMotion();
 
   return {
-    reducedMotion: manualReducedMotion || systemReducedMotion,
+    reducedMotion: systemReducedMotion,
     getFontSize: (base: number) => getFontSize(base, fontSize),
   };
 }

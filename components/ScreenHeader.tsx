@@ -201,7 +201,6 @@ export default function ScreenHeader({ title, tier, isHome, onBack, headerRight,
   const t = useT();
   const theme = useAppTheme();
   const router = useRouter();
-  const leftHanded = useSettingsStore((s) => s.leftHanded);
   const debugModeEnabled = useSettingsStore((s) => s.debugModeEnabled);
   const updateSettings = useSettingsStore((s) => s.update);
   const feedbackNotes = useFeedbackStore((s) => s.notes);
@@ -320,9 +319,7 @@ export default function ScreenHeader({ title, tier, isHome, onBack, headerRight,
     router.push('/settings');
   };
 
-  // Site-tier chrome: the settings gear and sibling controls. Their corners follow
-  // the `leftHanded` setting (whose label promises it "moves the menu button to the
-  // left side"): gear sits top-right by default, and swaps to top-left when left-handed.
+  // Site-tier chrome: the settings gear and sibling controls, top-right.
   const gearButton = (
     <PressableScale
       onPress={handleSettingsPress}
@@ -598,10 +595,9 @@ export default function ScreenHeader({ title, tier, isHome, onBack, headerRight,
   );
 
   if (tier === 'site') {
-    const controls = leftHanded ? [...siteControls].reverse() : siteControls;
     const controlsGroup = (
       <View style={styles.controls}>
-        {controls.map((c, i) => (
+        {siteControls.map((c, i) => (
           <View key={i}>{c}</View>
         ))}
       </View>
@@ -609,17 +605,8 @@ export default function ScreenHeader({ title, tier, isHome, onBack, headerRight,
     return (
       <View style={[styles.header, styles.headerClip, headerFill, headerEdge, headerLift, style]}>
         {headerBackdrop}
-        {leftHanded ? (
-          <>
-            {controlsGroup}
-            {titleNode('right')}
-          </>
-        ) : (
-          <>
-            {titleNode('left')}
-            {controlsGroup}
-          </>
-        )}
+        {titleNode('left')}
+        {controlsGroup}
       </View>
     );
   }

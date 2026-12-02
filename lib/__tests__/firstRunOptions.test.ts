@@ -102,7 +102,7 @@ describe('invariant 2: no pick can produce an invalid state', () => {
     expect(new Set(seen).size).toBe(MOTION_CHOICES.length);
   });
 
-  test("the 'reduced' rung's field is real — something actually reads particlesEnabled", () => {
+  test('the particle field is mounted and gated only on OS reduce-motion', () => {
     // ⚠️ **This is the assertion the 2026-08-27 deletion needed and did not have.** The test
     // above only proves the three rungs write DIFFERENT settings, which stayed true when
     // `components/ParticleBackground.tsx` was deleted: `reduced` went on writing
@@ -115,8 +115,10 @@ describe('invariant 2: no pick can produce an invalid state', () => {
       join(__dirname, '..', '..', 'components', 'ParticleBackground.tsx'),
       'utf8'
     );
-    expect(particles).toMatch(/useSettingsStore\(\(s\) => s\.particlesEnabled\)/);
-    expect(particles).toMatch(/particlesEnabled && !reducedMotion && !reduceEffects/);
+    // ⚠️ 2026-12-02: `particlesEnabled` is RETIRED (pinned on, RETIRED_SETTINGS), so the field
+    // no longer reads it; only the OS reduce-motion flag gates it. The motion row is not drawn
+    // by any reachable onboarding mode (only `?rows=all` draws it, and nothing links there).
+    expect(particles).toMatch(/const showParticles = !reducedMotion && !backdropPaintingHidden\(\);/);
     const pager = readFileSync(
       join(__dirname, '..', '..', 'app', '(tabs)', '_layout.tsx'),
       'utf8'

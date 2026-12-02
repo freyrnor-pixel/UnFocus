@@ -17,13 +17,11 @@ export function shouldFrost(i: {
   enabled: boolean;
   hasTint: boolean;
   staticPressed: boolean;
-  reduceEffects: boolean;
-  glassSurfaces: boolean;
   context: 'ambient' | 'nav' | 'overlay';
   frosted: boolean;
   paintingHidden: boolean;
 }): boolean {
-  if (!i.enabled || i.hasTint || i.staticPressed || i.reduceEffects || !i.glassSurfaces || i.paintingHidden) {
+  if (!i.enabled || i.hasTint || i.staticPressed || i.paintingHidden) {
     return false;
   }
   return i.context === 'ambient' || i.context === 'nav' || (i.context === 'overlay' && i.frosted);

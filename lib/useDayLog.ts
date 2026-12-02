@@ -65,7 +65,7 @@ import { SHARING_VISIBLE } from '@/lib/sharingVisibility';
  * permanently active regardless of the setting. Callers that don't care about the
  * distinction (app/day-log.tsx) coalesce with `?? []`.
  */
-export function useDayLog(date: string, cutoffMinutes: number): DayEntry[] | undefined {
+export function useDayLog(date: string, cutoffMinutes: number): DayEntry[] {
   const tasks = useTaskStore((s) => s.tasks);
   const habits = useHabitStore((s) => s.habits);
   const habitLogs = useHabitStore((s) => s.logs);
@@ -73,7 +73,6 @@ export function useDayLog(date: string, cutoffMinutes: number): DayEntry[] | und
   const medicines = useMedicineStore((s) => s.medicines);
   const healthLogs = useHealthStore((s) => s.logs);
   const moments = useMomentsStore((s) => s.moments);
-  const enabled = useSettingsStore((s) => s.featureDayLog);
   const language = useSettingsStore((s) => s.language);
   // People/family is part of the sharing surface that's hidden while the single-user basics
   // are reworked (2026-08-05) — see lib/sharingVisibility.ts. The setting keeps its stored
@@ -83,7 +82,6 @@ export function useDayLog(date: string, cutoffMinutes: number): DayEntry[] | und
   const people = usePeopleStore((s) => s.people);
 
   return useMemo(() => {
-    if (!enabled) return undefined;
     const t = getTranslations(language);
     const medicineName = new Map(medicines.map((m) => [m.id, m.name]));
     // >1 because the self row always exists, so that is what actually means "there is
@@ -131,7 +129,7 @@ export function useDayLog(date: string, cutoffMinutes: number): DayEntry[] | und
 
     return buildDayLog(sources, cutoffMinutes);
   }, [
-    enabled, language, tasks, habits, habitLogs, doses, medicines, healthLogs, moments,
+    language, tasks, habits, habitLogs, doses, medicines, healthLogs, moments,
     peopleModeEnabled, people, date, cutoffMinutes,
   ]);
 }

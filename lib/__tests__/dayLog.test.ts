@@ -360,10 +360,9 @@ describe('the day log keeps its promises structurally', () => {
   // on the dayLog prop's *presence* (`!!dayLog`), and `[]` is just as truthy as a real
   // list, so the now-line split was permanently on regardless of the setting. `undefined`
   // is the only return value that actually turns the boundary off.
-  it('lib/useDayLog.ts returns undefined, not [], when the feature flag is off', () => {
+  it('lib/useDayLog.ts always returns a list — the day-log flag is retired (always on)', () => {
     const source = code('lib/useDayLog.ts');
-    expect(source).toMatch(/if \(!enabled\) return undefined;/);
-    expect(source).not.toMatch(/if \(!enabled\) return \[\];/);
-    expect(source).toMatch(/DayEntry\[\] \| undefined/);
+    expect(source).not.toMatch(/featureDayLog/);
+    expect(source).toMatch(/\): DayEntry\[\] \{/);
   });
 });
